@@ -227,13 +227,41 @@ fn discovered_computers_coexist_with_saved_shares(cx: &mut TestAppContext) {
 fn tailscale_rows_follow_peer_availability(cx: &mut TestAppContext) {
     let (ws, cx) = window(cx);
     ws.update(cx, |ws, cx| {
-        ws.set_test_tailscale(vec![(PathBuf::from(r"\\100.65.1.5"), "Studio".into())], cx);
+        ws.set_test_tailscale(
+            vec![
+                (PathBuf::from(r"\\100.65.1.5"), "Studio".into(), true),
+                (PathBuf::from(r"\\100.65.1.6"), "Laptop".into(), false),
+            ],
+            cx,
+        );
     });
     refresh(cx);
     assert!(drawn(cx, "sidebar Studio"));
+    assert!(!drawn(cx, "sidebar Laptop"));
+    let at = bounds(cx, "tailscale-offline").center();
+    click(cx, at);
+    assert!(drawn(cx, "sidebar Laptop"));
     ws.update(cx, |ws, cx| ws.set_test_tailscale(Vec::new(), cx));
     refresh(cx);
     assert!(!drawn(cx, "sidebar Studio"));
+    assert!(!drawn(cx, "sidebar Laptop"));
+}
+
+#[cfg(windows)]
+#[gpui::test]
+fn network_favorite_survives_discovery_refresh(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    let pc = PathBuf::from(r"\\studio-pc");
+    ws.update(cx, |ws, cx| ws.set_test_computers(vec![pc.clone()], cx));
+    side_menus::right_click(cx, "sidebar studio-pc");
+    side_menus::pick(cx, &t!("sidebar.add_favorite"));
+    ws.update(cx, |ws, cx| ws.set_test_computers(Vec::new(), cx));
+    refresh(cx);
+    assert!(current(cx).is_pinned(&pc, &[]));
+    ws.update(cx, |ws, cx| ws.set_test_computers(vec![pc.clone()], cx));
+    side_menus::right_click(cx, "sidebar studio-pc");
+    side_menus::pick(cx, &t!("sidebar.remove_favorite"));
+    assert!(!current(cx).is_pinned(&pc, &[]));
 }
 
 /// Network collapses to its heading and expands again; its add button stays.

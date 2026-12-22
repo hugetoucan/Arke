@@ -2,10 +2,10 @@
 default: minor
 ---
 
-On Windows, Network lists online computers from the installed Tailscale client. Select a computer to browse its shared folders.
+On Windows, Network shows online Tailscale computers in green. Expand Offline to see disconnected computers.
 
 <!-- zh-TW -->
-在 Windows 上，「網路」會列出已安裝的 Tailscale 用戶端中的線上電腦。選取電腦即可瀏覽共用資料夾。
+在 Windows 上，「網路」會以綠色顯示 Tailscale 的線上電腦。展開「離線」可查看已中斷連線的電腦。
 
 <!-- zh-CN -->
-在 Windows 上，“网络”会列出已安装的 Tailscale 客户端中的在线计算机。选择计算机即可浏览共享文件夹。
+在 Windows 上，“网络”以绿色显示 Tailscale 在线计算机。展开“离线”可查看已断开连接的计算机。

@@ -58,6 +58,8 @@ pub(super) enum TreeIcon {
     Folder,
     /// A place's glyph (a drive, a known folder, a network place), in the muted text color.
     Place(Icon),
+    #[cfg(windows)]
+    Computer(Icon, gpui::Rgba),
     /// The folder's own icon from its desktop.ini (#274), in its own colors: a favorite's row
     /// shows it as its tile does (#1162).
     Custom(Arc<gpui::RenderImage>),
@@ -544,6 +546,10 @@ impl Sidebar {
                     cx,
                 ))
                 .child(match icon {
+                    #[cfg(windows)]
+                    TreeIcon::Computer(icon, color) => {
+                        crate::assets::place_visual(path, icon, theme::icon(), color)
+                    }
                     TreeIcon::Place(Icon::Drive) => crate::assets::drive_icon(
                         Icon::Drive,
                         theme::icon(),
@@ -1272,7 +1278,8 @@ struct Discovery {
     running: bool,
     last: Option<std::time::Instant>,
     hosts: Vec<PathBuf>,
-    tailscale: Vec<(PathBuf, String)>,
+    tailscale: Vec<(PathBuf, String, bool)>,
+    show_offline: bool,
     tailscale_running: bool,
     failed: bool,
 }
@@ -1390,7 +1397,14 @@ impl Sidebar {
                 path,
                 label,
                 None,
-                TreeIcon::Place(Icon::NetDrive),
+                TreeIcon::Computer(
+                    Icon::NetDrive,
+                    if state.failed {
+                        theme::text_subtle()
+                    } else {
+                        theme::diff_unique()
+                    },
+                ),
                 0,
                 None,
                 current,
@@ -1433,7 +1447,8 @@ impl Sidebar {
     ) {
         let state = &self.tree.discovery;
         let mut heading = false;
-        for (path, name) in &state.tailscale {
+        let mut offline_heading = false;
+        for (path, name, online) in &state.tailscale {
             if place_hidden(path, cx)
                 || state.hosts.contains(path)
                 || crate::place_names::listed_among(places, path)
@@ -1454,6 +1469,34 @@ impl Sidebar {
                         .into_any_element(),
                 );
             }
+            if !online {
+                if !offline_heading {
+                    offline_heading = true;
+                    let arrow = if state.show_offline { "▾" } else { "▸" };
+                    let title = format!("{arrow} {}", t!("net.offline_peers"));
+                    out.push(
+                        div()
+                            .id("tailscale-offline")
+                            .debug_selector(|| "tailscale-offline".to_owned())
+                            .a11y_button(title.clone())
+                            .cursor_pointer()
+                            .px(theme::s_8())
+                            .py(theme::s_4())
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_muted())
+                            .child(title)
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                let state = &mut this.tree.discovery;
+                                state.show_offline = !state.show_offline;
+                                cx.notify();
+                            }))
+                            .into_any_element(),
+                    );
+                }
+                if !state.show_offline {
+                    break;
+                }
+            }
             let label = crate::place_names::shown_name(
                 &SettingsStore::global(cx).read(cx).settings.place_names,
                 path,
@@ -1463,7 +1506,14 @@ impl Sidebar {
                 path,
                 label,
                 None,
-                TreeIcon::Place(Icon::Globe),
+                TreeIcon::Computer(
+                    Icon::Globe,
+                    if *online {
+                        theme::synced()
+                    } else {
+                        theme::text_subtle()
+                    },
+                ),
                 0,
                 None,
                 current,
@@ -1530,7 +1580,7 @@ impl Workspace {
     #[cfg(all(test, windows))]
     pub(crate) fn set_test_tailscale(
         &mut self,
-        peers: Vec<(PathBuf, String)>,
+        peers: Vec<(PathBuf, String, bool)>,
         cx: &mut Context<Self>,
     ) {
         self.sidebar.update(cx, |sidebar, cx| {

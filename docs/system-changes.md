@@ -121,8 +121,12 @@ shares. Open or expand a computer to request them. Saved shares and drives remai
 even when discovery fails. Collapse Network to avoid starting discovery on the next launch.
 
 On each refresh, if Tailscale is installed in its standard Windows location, Arke also
-runs `tailscale status --json` locally. The Tailscale group lists online Windows, Linux,
-macOS, FreeBSD and OpenBSD peers with a Tailscale IPv4 address. The name is a label.
+runs `tailscale status --json` locally. The Tailscale group lists Windows, Linux,
+macOS, FreeBSD and OpenBSD peers with a Tailscale IPv4 address. Green globe icons
+indicate online peers. Expand Offline for disconnected computers with gray icons.
+Blue network icons mean Windows discovered a computer, without checking its shares.
+Right-click a computer and add it to Favorites to keep its path across refreshes.
+The name is a label.
 Opening the row uses the peer's Tailscale address, so it works without MagicDNS.
 Windows and Tailscale can show two routes to one machine. Arke does not assume that
 matching names identify the same computer. An online peer may have no SMB shares.

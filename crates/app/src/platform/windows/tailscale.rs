@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-pub(crate) fn computers() -> Vec<(PathBuf, String)> {
+pub(crate) fn computers() -> Vec<(PathBuf, String, bool)> {
     status().map_or_else(Vec::new, |json| peers(&json))
 }
 
@@ -51,7 +51,7 @@ fn status() -> Option<Vec<u8>> {
     }
 }
 
-fn peers(json: &[u8]) -> Vec<(PathBuf, String)> {
+fn peers(json: &[u8]) -> Vec<(PathBuf, String, bool)> {
     let Ok(data) = serde_json::from_slice::<serde_json::Value>(json) else {
         return Vec::new();
     };
@@ -63,12 +63,13 @@ fn peers(json: &[u8]) -> Vec<(PathBuf, String)> {
     };
     let mut by_ip = BTreeMap::new();
     for node in nodes.values() {
-        if node["Online"] != true
-            || !matches!(
-                node["OS"].as_str(),
-                Some("windows" | "linux" | "macOS" | "freebsd" | "openbsd")
-            )
-        {
+        let Some(online) = node["Online"].as_bool() else {
+            continue;
+        };
+        if !matches!(
+            node["OS"].as_str(),
+            Some("windows" | "linux" | "macOS" | "freebsd" | "openbsd")
+        ) {
             continue;
         }
         let Some(ip) = node["TailscaleIPs"]
@@ -85,13 +86,13 @@ fn peers(json: &[u8]) -> Vec<(PathBuf, String)> {
             .map(str::trim)
             .filter(|s| !s.is_empty() && !s.contains(char::is_control))
             .map_or_else(|| ip.to_string(), str::to_owned);
-        by_ip.insert(ip, name);
+        by_ip.insert(ip, (name, online));
     }
     let mut rows: Vec<_> = by_ip
         .into_iter()
-        .map(|(ip, name)| (PathBuf::from(format!(r"\\{ip}")), name))
+        .map(|(ip, (name, online))| (PathBuf::from(format!(r"\\{ip}")), name, online))
         .collect();
-    rows.sort_by_cached_key(|(_, name)| name.to_lowercase());
+    rows.sort_by_cached_key(|(_, name, online)| (!online, name.to_lowercase()));
     rows
 }
 
@@ -103,15 +104,15 @@ mod tests {
     #[ignore = "requires an active Tailscale client and an online desktop peer"]
     fn installed_client_lists_computers() {
         let rows = computers();
-        assert!(!rows.is_empty());
+        assert!(rows.iter().any(|row| row.2));
         assert!(
             rows.iter()
-                .all(|(path, _)| arke_core::net::share_server(path).is_some())
+                .all(|(path, ..)| arke_core::net::share_server(path).is_some())
         );
     }
 
     #[test]
-    fn only_online_computers_with_tailnet_addresses() {
+    fn online_computers_before_offline_with_tailnet_addresses() {
         let mut data = serde_json::json!({"BackendState":"Running","Peer":{
             "a":{"HostName":"NAS","OS":"linux","Online":true,"TailscaleIPs":["::1","100.65.1.2"]},
             "b":{"HostName":"Phone","OS":"iOS","Online":true,"TailscaleIPs":["100.65.1.3"]},
@@ -122,8 +123,9 @@ mod tests {
         assert_eq!(
             peers(data.to_string().as_bytes()),
             vec![
-                (PathBuf::from(r"\\100.65.1.5"), "Desktop".into()),
-                (PathBuf::from(r"\\100.65.1.2"), "NAS".into())
+                (PathBuf::from(r"\\100.65.1.5"), "Desktop".into(), true),
+                (PathBuf::from(r"\\100.65.1.2"), "NAS".into(), true),
+                (PathBuf::from(r"\\100.65.1.4"), "PC".into(), false)
             ]
         );
         data["BackendState"] = "Stopped".into();

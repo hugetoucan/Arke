@@ -4,6 +4,22 @@ _version: 2
 # <code>` (CONTRIBUTING.md): it adds the language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+net.offline_peers:
+  en: Offline
+  zh-TW: 離線
+  zh-CN: 离线
+  de: Offline
+  es: Sin conexión
+  pt-BR: Desconectados
+  ja: オフライン
+  ru: Не в сети
+  fr: Hors ligne
+  ko: 오프라인
+  th: ออฟไลน์
+  vi: Ngoại tuyến
+  it: Non in linea
+  pl: Poza siecią
+  uk: Не в мережі
 net.no_computers:
   en: "No computers found"
   zh-TW: "找不到電腦"
