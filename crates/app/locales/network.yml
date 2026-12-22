@@ -4,6 +4,38 @@ _version: 2
 # <code>` (CONTRIBUTING.md): it adds the language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+net.no_computers:
+  en: "No computers found"
+  zh-TW: "找不到電腦"
+  zh-CN: "未找到计算机"
+  de: "Keine Computer gefunden"
+  es: "No se encontraron equipos"
+  pt-BR: "Nenhum computador encontrado"
+  ja: "コンピューターが見つかりません"
+  ru: "Компьютеры не найдены"
+  fr: "Aucun ordinateur trouvé"
+  ko: "컴퓨터를 찾을 수 없음"
+  th: "ไม่พบคอมพิวเตอร์"
+  vi: "Không tìm thấy máy tính"
+  it: "Nessun computer trovato"
+  pl: "Nie znaleziono komputerów"
+  uk: "Комп’ютерів не знайдено"
+net.discovery_failed:
+  en: "Couldn’t refresh computers"
+  zh-TW: "無法重新整理電腦清單"
+  zh-CN: "无法刷新计算机列表"
+  de: "Computerliste nicht aktualisiert"
+  es: "No se pudo actualizar la lista de equipos"
+  pt-BR: "Não foi possível atualizar a lista de computadores"
+  ja: "コンピューター一覧を更新できません"
+  ru: "Не удалось обновить список компьютеров"
+  fr: "Échec de l’actualisation des ordinateurs"
+  ko: "컴퓨터 목록을 새로 고칠 수 없음"
+  th: "รีเฟรชรายการคอมพิวเตอร์ไม่ได้"
+  vi: "Không thể làm mới danh sách máy tính"
+  it: "Impossibile aggiornare i computer"
+  pl: "Nie udało się odświeżyć listy komputerów"
+  uk: "Не вдалося оновити список комп’ютерів"
 net.login_title:
   en: Sign in to the shared folder
   zh-TW: 登入共用資料夾

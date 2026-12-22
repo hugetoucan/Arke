@@ -111,6 +111,8 @@ impl Hiding {
 /// reads or changes it; tests read it through its methods.
 #[derive(Default)]
 pub(crate) struct Tree {
+    #[cfg(windows)]
+    discovery: Discovery,
     /// Folders open under This PC and Network.
     open: HashSet<PathBuf>,
     /// The folders opened under the favorites list (#424): the same folder under This PC opens on
@@ -908,14 +910,23 @@ impl Sidebar {
         if rule {
             out.push(section_rule(section_id(SidebarSection::Network).0));
         }
+        let mut buttons = Vec::new();
+        #[cfg(windows)]
+        if collapsed {
+            self.tree.discovery.visible.set(false);
+        } else {
+            if !self.tree.discovery.visible.replace(true) && !cfg!(test) {
+                let sidebar = cx.entity().downgrade();
+                cx.defer(move |cx| {
+                    let _ = sidebar.update(cx, |this, cx| this.discover(false, cx));
+                });
+            }
+            buttons.push(refresh_computers(cx).into_any_element());
+        }
+        buttons.push(map_drive_button(cx).into_any_element());
         out.push(
-            self.section_header(
-                SidebarSection::Network,
-                collapsed,
-                vec![map_drive_button(cx).into_any_element()],
-                cx,
-            )
-            .into_any_element(),
+            self.section_header(SidebarSection::Network, collapsed, buttons, cx)
+                .into_any_element(),
         );
         // Collapsed to its heading; adding a location stays one click away.
         if collapsed {
@@ -968,6 +979,8 @@ impl Sidebar {
                 .collect();
             (shares, remotes)
         };
+        #[cfg(windows)]
+        self.render_computers(places, &shares, current, out, cx);
         for (share, label) in shares {
             self.render_tree(
                 &share,
@@ -1256,6 +1269,127 @@ fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
     .tooltip_below(t!("sidebar.add_location"))
 }
 
+#[cfg(windows)]
+#[derive(Default)]
+struct Discovery {
+    visible: std::cell::Cell<bool>,
+    running: bool,
+    last: Option<std::time::Instant>,
+    hosts: Vec<PathBuf>,
+    failed: bool,
+}
+
+#[cfg(windows)]
+impl Sidebar {
+    fn discover(&mut self, force: bool, cx: &mut Context<Self>) {
+        let state = &mut self.tree.discovery;
+        if state.running || (!force && state.last.is_some_and(|t| t.elapsed().as_secs() < 30)) {
+            return;
+        }
+        state.running = true;
+        cx.notify();
+        let (tx, rx) = flume::bounded(1);
+        // A failed spawn drops the sender, just like an interrupted worker.
+        let _ = std::thread::Builder::new()
+            .name("network-folder".into())
+            .spawn(move || {
+                if let Ok(hosts) = crate::platform::windows::discovery::computers() {
+                    let _ = tx.send(hosts);
+                }
+            });
+        cx.spawn(async move |this, cx| {
+            let result = rx.recv_async().await;
+            let _ = this.update(cx, |this, cx| {
+                let state = &mut this.tree.discovery;
+                state.running = false;
+                state.failed = result.is_err();
+                state.last = None;
+                if let Ok(hosts) = result {
+                    state.hosts = hosts;
+                    state.last = Some(std::time::Instant::now());
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn render_computers(
+        &self,
+        places: &[Place],
+        shares: &[(PathBuf, String)],
+        current: Option<&Path>,
+        out: &mut Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
+        let state = &self.tree.discovery;
+        for path in &state.hosts {
+            if place_hidden(path, cx)
+                || crate::place_names::listed_among(places, path)
+                || shares
+                    .iter()
+                    .any(|(s, _)| arke_core::path::key(s) == arke_core::path::key(path))
+            {
+                continue;
+            }
+            let Some(host) = arke_core::net::share_server(path) else {
+                continue;
+            };
+            let label = crate::place_names::shown_name(
+                &SettingsStore::global(cx).read(cx).settings.place_names,
+                path,
+            )
+            .unwrap_or_else(|| host.to_owned());
+            self.render_tree(
+                path,
+                label,
+                None,
+                TreeIcon::Place(Icon::NetDrive),
+                0,
+                None,
+                current,
+                false,
+                out,
+                cx,
+            );
+        }
+        if state.running {
+            out.push(loading_row(theme::s_32()));
+        } else if state.failed || (state.last.is_some() && state.hosts.is_empty()) {
+            let message = if state.failed {
+                t!("net.discovery_failed")
+            } else {
+                t!("net.no_computers")
+            };
+            out.push(
+                div()
+                    .px(theme::s_8())
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(message.into_owned())
+                    .into_any_element(),
+            );
+        }
+    }
+}
+
+#[cfg(windows)]
+fn refresh_computers(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
+    IconButton::new(
+        "refresh-computers",
+        Icon::Refresh,
+        t!("nav.refresh").into_owned(),
+    )
+    .size(IconButtonSize::Compact)
+    .icon_color(theme::text_subtle())
+    .into_div()
+    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+        cx.stop_propagation();
+        this.discover(true, cx);
+    }))
+    .tooltip_below(t!("nav.refresh"))
+}
+
 /// Placeholder row while a tree node is listing its children.
 fn loading_row(indent: Pixels) -> AnyElement {
     div()
@@ -1271,6 +1405,14 @@ fn loading_row(indent: Pixels) -> AnyElement {
 }
 
 impl Workspace {
+    #[cfg(all(test, windows))]
+    pub(crate) fn set_test_computers(&mut self, hosts: Vec<PathBuf>, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |sidebar, cx| {
+            sidebar.tree.discovery.hosts = hosts;
+            cx.notify();
+        });
+    }
+
     /// The folder the sidebar marks as the current location. None while a page (Home, Settings...)
     /// covers the active tab: the folder under it isn't where the user is (#98).
     fn sidebar_here(&self, cx: &App) -> Option<PathBuf> {

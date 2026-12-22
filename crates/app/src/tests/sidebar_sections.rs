@@ -203,6 +203,25 @@ fn the_favorites_heading_sits_above_its_tiles(cx: &mut TestAppContext) {
     assert!(bounds(cx, "pin-list-label").bottom() <= bounds(cx, "pin-tiles").top());
 }
 
+#[cfg(windows)]
+#[gpui::test]
+fn discovered_computers_coexist_with_saved_shares(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    change_shares(cx, |shares| *shares = vec![PathBuf::from(r"\\nas\docs")]);
+    ws.update(cx, |ws, cx| {
+        ws.set_test_computers(vec![PathBuf::from(r"\\nas")], cx);
+    });
+    refresh(cx);
+    let share = format!(
+        "sidebar {}",
+        t!("sidebar.share_label", share = "docs", server = "nas")
+    );
+    assert!(drawn(cx, "sidebar nas") && drawn(cx, &share));
+    ws.update(cx, |ws, cx| ws.set_test_computers(Vec::new(), cx));
+    refresh(cx);
+    assert!(!drawn(cx, "sidebar nas") && drawn(cx, &share));
+}
+
 /// Network collapses to its heading and expands again; its add button stays.
 #[gpui::test]
 fn network_collapses_to_its_heading(cx: &mut TestAppContext) {

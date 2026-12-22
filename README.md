@@ -267,7 +267,8 @@ signed.
 
 Arke doesn't collect or send any data about you or your files. It goes online only to check GitHub for
 a new version (can be turned off), to download one, and to reach the network locations you open
-yourself ([details](docs/system-changes.md#network-access)).
+yourself. An expanded Network section also asks Windows to discover computers on the local
+network ([details](docs/system-changes.md#network-access)).
 
 ## Acknowledgements
 
