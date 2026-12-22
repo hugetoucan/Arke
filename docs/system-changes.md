@@ -120,6 +120,15 @@ wait if no lookup is already running. A discovered name does not guarantee acces
 shares. Open or expand a computer to request them. Saved shares and drives remain available
 even when discovery fails. Collapse Network to avoid starting discovery on the next launch.
 
+On each refresh, if Tailscale is installed in its standard Windows location, Arke also
+runs `tailscale status --json` locally. The Tailscale group lists online Windows, Linux,
+macOS, FreeBSD and OpenBSD peers with a Tailscale IPv4 address. The name is a label.
+Opening the row uses the peer's Tailscale address, so it works without MagicDNS.
+Windows and Tailscale can show two routes to one machine. Arke does not assume that
+matching names identify the same computer. An online peer may have no SMB shares.
+If the client is stopped or fails to respond, the group disappears. Arke never changes
+Tailscale settings or signs in for you.
+
 If GitHub is slow or blocked where you are, Settings › About and updates › Download route sends update
 checks and downloads through a mirror (an `https://` address put in front of GitHub's) or an HTTP
 proxy (`host:port`) you choose. Arke ships none of its own and uses one only if you type it in.

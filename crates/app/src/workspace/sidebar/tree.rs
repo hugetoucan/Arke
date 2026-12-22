@@ -974,10 +974,10 @@ impl Sidebar {
         };
         #[cfg(windows)]
         self.render_computers(places, &shares, current, out, cx);
-        for (share, label) in shares {
+        for (share, label) in &shares {
             self.render_tree(
-                &share,
-                label,
+                share,
+                label.clone(),
                 None,
                 TreeIcon::Place(Icon::NetDrive),
                 0,
@@ -1002,6 +1002,8 @@ impl Sidebar {
                 cx,
             );
         }
+        #[cfg(windows)]
+        self.render_tailscale(places, &shares, current, out, cx);
         self.drop_in(SidebarSection::Network, out, start);
     }
 
@@ -1270,6 +1272,8 @@ struct Discovery {
     running: bool,
     last: Option<std::time::Instant>,
     hosts: Vec<PathBuf>,
+    tailscale: Vec<(PathBuf, String)>,
+    tailscale_running: bool,
     failed: bool,
 }
 
@@ -1305,6 +1309,25 @@ impl Sidebar {
             return;
         }
         state.running = true;
+        if !state.tailscale_running {
+            state.tailscale_running = true;
+            let (tx, rx) = flume::bounded(1);
+            let _ = std::thread::Builder::new()
+                .name("tailscale-status".into())
+                .spawn(move || {
+                    let _ = tx.send(crate::platform::windows::tailscale::computers());
+                });
+            cx.spawn(async move |this, cx| {
+                let rows = rx.recv_async().await.unwrap_or_default();
+                let _ = this.update(cx, |this, cx| {
+                    let state = &mut this.tree.discovery;
+                    state.tailscale_running = false;
+                    state.tailscale = rows;
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
         if manual {
             state.last = None;
         }
@@ -1378,7 +1401,12 @@ impl Sidebar {
         }
         if state.running && state.last.is_none() {
             out.push(loading_row(theme::s_32()));
-        } else if state.failed || (state.last.is_some() && state.hosts.is_empty()) {
+        } else if state.failed
+            || (state.last.is_some()
+                && state.hosts.is_empty()
+                && state.tailscale.is_empty()
+                && !state.tailscale_running)
+        {
             let message = if state.failed {
                 t!("net.discovery_failed")
             } else {
@@ -1391,6 +1419,57 @@ impl Sidebar {
                     .text_color(theme::text_subtle())
                     .child(message.into_owned())
                     .into_any_element(),
+            );
+        }
+    }
+
+    fn render_tailscale(
+        &self,
+        places: &[Place],
+        shares: &[(PathBuf, String)],
+        current: Option<&Path>,
+        out: &mut Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
+        let state = &self.tree.discovery;
+        let mut heading = false;
+        for (path, name) in &state.tailscale {
+            if place_hidden(path, cx)
+                || state.hosts.contains(path)
+                || crate::place_names::listed_among(places, path)
+                || shares
+                    .iter()
+                    .any(|(s, _)| arke_core::path::key(s) == arke_core::path::key(path))
+            {
+                continue;
+            }
+            if !heading {
+                heading = true;
+                out.push(
+                    div()
+                        .px(theme::s_8())
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child("Tailscale")
+                        .into_any_element(),
+                );
+            }
+            let label = crate::place_names::shown_name(
+                &SettingsStore::global(cx).read(cx).settings.place_names,
+                path,
+            )
+            .unwrap_or_else(|| name.clone());
+            self.render_tree(
+                path,
+                label,
+                None,
+                TreeIcon::Place(Icon::Globe),
+                0,
+                None,
+                current,
+                false,
+                out,
+                cx,
             );
         }
     }
@@ -1448,6 +1527,18 @@ fn loading_row(indent: Pixels) -> AnyElement {
 }
 
 impl Workspace {
+    #[cfg(all(test, windows))]
+    pub(crate) fn set_test_tailscale(
+        &mut self,
+        peers: Vec<(PathBuf, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        self.sidebar.update(cx, |sidebar, cx| {
+            sidebar.tree.discovery.tailscale = peers;
+            cx.notify();
+        });
+    }
+
     #[cfg(all(test, windows))]
     pub(crate) fn set_test_computers(&mut self, hosts: Vec<PathBuf>, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |sidebar, cx| {

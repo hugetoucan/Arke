@@ -222,6 +222,20 @@ fn discovered_computers_coexist_with_saved_shares(cx: &mut TestAppContext) {
     assert!(!drawn(cx, "sidebar nas") && drawn(cx, &share));
 }
 
+#[cfg(windows)]
+#[gpui::test]
+fn tailscale_rows_follow_peer_availability(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    ws.update(cx, |ws, cx| {
+        ws.set_test_tailscale(vec![(PathBuf::from(r"\\100.65.1.5"), "Studio".into())], cx);
+    });
+    refresh(cx);
+    assert!(drawn(cx, "sidebar Studio"));
+    ws.update(cx, |ws, cx| ws.set_test_tailscale(Vec::new(), cx));
+    refresh(cx);
+    assert!(!drawn(cx, "sidebar Studio"));
+}
+
 /// Network collapses to its heading and expands again; its add button stays.
 #[gpui::test]
 fn network_collapses_to_its_heading(cx: &mut TestAppContext) {
