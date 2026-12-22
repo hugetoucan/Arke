@@ -114,7 +114,9 @@ FTP locations you open yourself.
 On Windows, showing the expanded Network section in the sidebar asks Windows Shell for
 computers in its Network folder. Windows may send local discovery traffic. Arke keeps the
 list in memory for the window and reuses it when you reopen the section within 30 seconds.
-Refresh requests a new list immediately. A discovered name does not guarantee access to
+While the section stays expanded, Arke requests another list 30 seconds after each
+lookup finishes. Hiding or collapsing the section cancels the timer. Refresh skips the
+wait if no lookup is already running. A discovered name does not guarantee access to
 shares. Open or expand a computer to request them. Saved shares and drives remain available
 even when discovery fails. Collapse Network to avoid starting discovery on the next launch.
 

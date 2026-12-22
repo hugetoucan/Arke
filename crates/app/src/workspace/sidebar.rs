@@ -1179,6 +1179,8 @@ impl Render for Sidebar {
         }
         self.sections_flip.frame();
         let collapsed = theme::sidebar_collapsed();
+        #[cfg(windows)]
+        self.begin_network_frame();
         // The column takes its new width at once (see `Workspace::slide_sidebar`): only the full
         // sidebar slides, so the panes are laid out once, at their new size.
         let column = div()
@@ -1191,6 +1193,8 @@ impl Render for Sidebar {
             .when(!collapsed, |d| {
                 d.child(self.render_full_sidebar(window, cx))
             });
+        #[cfg(windows)]
+        self.schedule_network_refresh(cx);
         // A transition drawn in the sidebar (rows dropping in, a tab just opened to scroll to) is
         // still playing.
         if self.frame_wanted.take() {

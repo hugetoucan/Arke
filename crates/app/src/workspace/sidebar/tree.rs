@@ -912,15 +912,8 @@ impl Sidebar {
         }
         let mut buttons = Vec::new();
         #[cfg(windows)]
-        if collapsed {
-            self.tree.discovery.visible.set(false);
-        } else {
-            if !self.tree.discovery.visible.replace(true) && !cfg!(test) {
-                let sidebar = cx.entity().downgrade();
-                cx.defer(move |cx| {
-                    let _ = sidebar.update(cx, |this, cx| this.discover(false, cx));
-                });
-            }
+        if !collapsed {
+            self.tree.discovery.visible.set(true);
             buttons.push(refresh_computers(cx).into_any_element());
         }
         buttons.push(map_drive_button(cx).into_any_element());
@@ -1273,6 +1266,7 @@ fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
 #[derive(Default)]
 struct Discovery {
     visible: std::cell::Cell<bool>,
+    timer: Option<gpui::Task<()>>,
     running: bool,
     last: Option<std::time::Instant>,
     hosts: Vec<PathBuf>,
@@ -1281,13 +1275,42 @@ struct Discovery {
 
 #[cfg(windows)]
 impl Sidebar {
-    fn discover(&mut self, force: bool, cx: &mut Context<Self>) {
+    // Hidden sections and the collapsed rail may skip render_network entirely.
+    pub(super) fn begin_network_frame(&self) {
+        self.tree.discovery.visible.set(false);
+    }
+
+    pub(super) fn schedule_network_refresh(&mut self, cx: &mut Context<Self>) {
         let state = &mut self.tree.discovery;
-        if state.running || (!force && state.last.is_some_and(|t| t.elapsed().as_secs() < 30)) {
+        if !state.visible.get() {
+            state.timer = None;
+            return;
+        }
+        if state.running || state.timer.is_some() || cfg!(test) {
+            return;
+        }
+        let delay = refresh_delay(state.last.map(|last| last.elapsed()));
+        state.timer = Some(cx.spawn(async move |this, cx| {
+            if !delay.is_zero() {
+                cx.background_executor().timer(delay).await;
+            }
+            let _ = this.update(cx, |this, cx| this.discover(false, cx));
+        }));
+    }
+
+    fn discover(&mut self, manual: bool, cx: &mut Context<Self>) {
+        let state = &mut self.tree.discovery;
+        state.timer = None;
+        if state.running || !state.visible.get() {
             return;
         }
         state.running = true;
-        cx.notify();
+        if manual {
+            state.last = None;
+        }
+        if state.last.is_none() {
+            cx.notify();
+        }
         let (tx, rx) = flume::bounded(1);
         // A failed spawn drops the sender, just like an interrupted worker.
         let _ = std::thread::Builder::new()
@@ -1303,10 +1326,10 @@ impl Sidebar {
                 let state = &mut this.tree.discovery;
                 state.running = false;
                 state.failed = result.is_err();
-                state.last = None;
+                // Rate-limit errors too, even if Windows fails immediately.
+                state.last = Some(std::time::Instant::now());
                 if let Ok(hosts) = result {
                     state.hosts = hosts;
-                    state.last = Some(std::time::Instant::now());
                 }
                 cx.notify();
             });
@@ -1353,7 +1376,7 @@ impl Sidebar {
                 cx,
             );
         }
-        if state.running {
+        if state.running && state.last.is_none() {
             out.push(loading_row(theme::s_32()));
         } else if state.failed || (state.last.is_some() && state.hosts.is_empty()) {
             let message = if state.failed {
@@ -1371,6 +1394,26 @@ impl Sidebar {
             );
         }
     }
+}
+
+#[cfg(windows)]
+fn refresh_delay(age: Option<std::time::Duration>) -> std::time::Duration {
+    use std::time::Duration;
+    age.map_or(Duration::ZERO, |age| {
+        Duration::from_secs(30).saturating_sub(age)
+    })
+}
+
+#[cfg(windows)]
+#[test]
+fn network_refresh_respects_remaining_cache_time() {
+    use std::time::Duration;
+    assert_eq!(refresh_delay(None), Duration::ZERO);
+    assert_eq!(
+        refresh_delay(Some(Duration::from_secs(12))),
+        Duration::from_secs(18)
+    );
+    assert_eq!(refresh_delay(Some(Duration::from_secs(45))), Duration::ZERO);
 }
 
 #[cfg(windows)]
