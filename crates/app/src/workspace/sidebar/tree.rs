@@ -2,6 +2,8 @@
 //! subfolders listed on a background thread, and the tree following the current folder
 //! (#241).
 
+#[cfg(windows)]
+use crate::platform::windows::tailscale::Issue as TailIssue;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -1281,6 +1283,10 @@ struct Discovery {
     tailscale: Vec<(PathBuf, String, bool)>,
     show_offline: bool,
     tailscale_running: bool,
+    tail_issue: Option<TailIssue>,
+    tail_checked: bool,
+    slow_timer: Option<gpui::Task<()>>,
+    slow: bool,
     failed: bool,
 }
 
@@ -1309,13 +1315,8 @@ impl Sidebar {
         }));
     }
 
-    fn discover(&mut self, manual: bool, cx: &mut Context<Self>) {
+    fn refresh_tailscale(&mut self, cx: &mut Context<Self>) {
         let state = &mut self.tree.discovery;
-        state.timer = None;
-        if state.running || !state.visible.get() {
-            return;
-        }
-        state.running = true;
         if !state.tailscale_running {
             state.tailscale_running = true;
             let (tx, rx) = flume::bounded(1);
@@ -1325,16 +1326,62 @@ impl Sidebar {
                     let _ = tx.send(crate::platform::windows::tailscale::computers());
                 });
             cx.spawn(async move |this, cx| {
-                let rows = rx.recv_async().await.unwrap_or_default();
+                let rows = rx.recv_async().await.unwrap_or(Err(TailIssue::Unavailable));
                 let _ = this.update(cx, |this, cx| {
                     let state = &mut this.tree.discovery;
                     state.tailscale_running = false;
-                    state.tailscale = rows;
+                    state.tail_checked = true;
+                    state.tail_issue = rows.as_ref().err().copied();
+                    state.tailscale = rows.unwrap_or_default();
                     cx.notify();
                 });
             })
             .detach();
         }
+    }
+
+    fn discover(&mut self, manual: bool, cx: &mut Context<Self>) {
+        if !self.tree.discovery.visible.get() {
+            return;
+        }
+        self.refresh_tailscale(cx);
+        let state = &mut self.tree.discovery;
+        state.timer = None;
+        if state.running {
+            return;
+        }
+        state.running = true;
+        // Shell enumeration cannot be cancelled. Keep one worker and let the VPN
+        // refresh independently until the result arrives or the sidebar closes.
+        state.slow_timer = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(8))
+                .await;
+            if this
+                .update(cx, |this, cx| {
+                    this.tree.discovery.slow = true;
+                    cx.notify();
+                })
+                .is_err()
+            {
+                return;
+            }
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(30))
+                    .await;
+                if this
+                    .update(cx, |this, cx| {
+                        if this.tree.discovery.visible.get() {
+                            this.refresh_tailscale(cx);
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }));
         if manual {
             state.last = None;
         }
@@ -1355,6 +1402,8 @@ impl Sidebar {
             let _ = this.update(cx, |this, cx| {
                 let state = &mut this.tree.discovery;
                 state.running = false;
+                state.slow_timer = None;
+                state.slow = false;
                 state.failed = result.is_err();
                 // Rate-limit errors too, even if Windows fails immediately.
                 state.last = Some(std::time::Instant::now());
@@ -1413,27 +1462,23 @@ impl Sidebar {
                 cx,
             );
         }
-        if state.running && state.last.is_none() {
+        if state.slow {
+            out.push(network_note(
+                "windows-slow",
+                format!("Windows · {}", t!("info.loading")),
+            ));
+        } else if state.running && state.last.is_none() {
             out.push(loading_row(theme::s_32()));
-        } else if state.failed
-            || (state.last.is_some()
-                && state.hosts.is_empty()
-                && state.tailscale.is_empty()
-                && !state.tailscale_running)
-        {
+        } else if state.failed || (state.last.is_some() && state.hosts.is_empty()) {
             let message = if state.failed {
                 t!("net.discovery_failed")
             } else {
                 t!("net.no_computers")
             };
-            out.push(
-                div()
-                    .px(theme::s_8())
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
-                    .child(message.into_owned())
-                    .into_any_element(),
-            );
+            out.push(network_note(
+                "windows-discovery",
+                format!("Windows · {message}. {}", t!("net.check_discovery")),
+            ));
         }
     }
 
@@ -1446,6 +1491,18 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) {
         let state = &self.tree.discovery;
+        if state.tail_checked && state.tailscale.is_empty() {
+            let message = match state.tail_issue {
+                Some(TailIssue::Missing) => return,
+                Some(TailIssue::Disconnected) => t!("net.offline_peers"),
+                Some(TailIssue::Unavailable) => t!("net.discovery_failed"),
+                None => t!("net.no_computers"),
+            };
+            out.push(network_note(
+                "tailscale-discovery",
+                format!("Tailscale · {message}"),
+            ));
+        }
         let mut heading = false;
         let mut offline_heading = false;
         for (path, name, online) in &state.tailscale {
@@ -1526,6 +1583,17 @@ impl Sidebar {
 }
 
 #[cfg(windows)]
+fn network_note(id: &'static str, text: String) -> AnyElement {
+    div()
+        .debug_selector(move || id.to_owned())
+        .px(theme::s_8())
+        .text_size(theme::fs_12())
+        .text_color(theme::text_subtle())
+        .child(text)
+        .into_any_element()
+}
+
+#[cfg(windows)]
 fn refresh_delay(age: Option<std::time::Duration>) -> std::time::Duration {
     use std::time::Duration;
     age.map_or(Duration::ZERO, |age| {
@@ -1577,6 +1645,19 @@ fn loading_row(indent: Pixels) -> AnyElement {
 }
 
 impl Workspace {
+    #[cfg(all(test, windows))]
+    pub(crate) fn simulate_network_delay(&mut self, waiting: bool, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |sidebar, cx| {
+            let state = &mut sidebar.tree.discovery;
+            state.running = waiting;
+            state.slow = waiting;
+            state.failed = !waiting;
+            state.tail_checked = true;
+            state.tail_issue = Some(TailIssue::Disconnected);
+            cx.notify();
+        });
+    }
+
     #[cfg(all(test, windows))]
     pub(crate) fn set_test_tailscale(
         &mut self,

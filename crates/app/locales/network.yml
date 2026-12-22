@@ -4,6 +4,22 @@ _version: 2
 # <code>` (CONTRIBUTING.md): it adds the language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+net.check_discovery:
+  en: Check network discovery in Windows settings
+  zh-TW: 請檢查 Windows 的網路探索設定
+  zh-CN: 请检查 Windows 的网络发现设置
+  de: Netzwerkerkennung in Windows prüfen
+  es: Revisa la detección de redes en Windows
+  pt-BR: Verifique a descoberta de rede no Windows
+  ja: Windows のネットワーク探索設定を確認してください
+  ru: Проверьте сетевое обнаружение в параметрах Windows
+  fr: Vérifiez la découverte du réseau dans Windows
+  ko: Windows에서 네트워크 검색 설정을 확인하세요
+  th: ตรวจสอบการค้นพบเครือข่ายใน Windows
+  vi: Kiểm tra tính năng khám phá mạng trong Windows
+  it: Verifica il rilevamento rete in Windows
+  pl: Sprawdź wykrywanie sieci w Windows
+  uk: Перевірте виявлення мережі в параметрах Windows
 net.offline_peers:
   en: Offline
   zh-TW: 離線

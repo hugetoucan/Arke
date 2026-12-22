@@ -130,8 +130,11 @@ The name is a label.
 Opening the row uses the peer's Tailscale address, so it works without MagicDNS.
 Windows and Tailscale can show two routes to one machine. Arke does not assume that
 matching names identify the same computer. An online peer may have no SMB shares.
-If the client is stopped or fails to respond, the group disappears. Arke never changes
-Tailscale settings or signs in for you.
+When the installed client is disconnected, has no computers or fails to respond,
+the sidebar shows the corresponding Tailscale status. If the client is absent, the
+group stays hidden. After eight seconds waiting for Windows, Arke shows which source
+is still loading and keeps refreshing Tailscale independently while Network is open.
+Arke never changes Tailscale settings or signs in for you.
 
 If GitHub is slow or blocked where you are, Settings › About and updates › Download route sends update
 checks and downloads through a mirror (an `https://` address put in front of GitHub's) or an HTTP

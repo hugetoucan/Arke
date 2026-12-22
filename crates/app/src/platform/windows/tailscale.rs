@@ -6,16 +6,26 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-pub(crate) fn computers() -> Vec<(PathBuf, String, bool)> {
-    status().map_or_else(Vec::new, |json| peers(&json))
+pub(crate) type Peers = Vec<(PathBuf, String, bool)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Issue {
+    Missing,
+    Disconnected,
+    Unavailable,
 }
 
-fn status() -> Option<Vec<u8>> {
+pub(crate) fn computers() -> Result<Peers, Issue> {
     // Never search the currently browsed directory for an executable.
-    let exe = PathBuf::from(std::env::var_os("ProgramFiles")?).join(r"Tailscale\tailscale.exe");
+    let exe = PathBuf::from(std::env::var_os("ProgramFiles").ok_or(Issue::Missing)?)
+        .join(r"Tailscale\tailscale.exe");
     if !exe.is_absolute() || !exe.is_file() {
-        return None;
+        return Err(Issue::Missing);
     }
+    peers(&status(exe).ok_or(Issue::Unavailable)?)
+}
+
+fn status(exe: PathBuf) -> Option<Vec<u8>> {
     let mut command = Command::new(exe);
     command
         .args(["status", "--json"])
@@ -51,16 +61,16 @@ fn status() -> Option<Vec<u8>> {
     }
 }
 
-fn peers(json: &[u8]) -> Vec<(PathBuf, String, bool)> {
-    let Ok(data) = serde_json::from_slice::<serde_json::Value>(json) else {
-        return Vec::new();
-    };
-    let Some(nodes) = data["Peer"]
-        .as_object()
-        .filter(|_| data["BackendState"] == "Running")
-    else {
-        return Vec::new();
-    };
+fn peers(json: &[u8]) -> Result<Peers, Issue> {
+    let data: serde_json::Value = serde_json::from_slice(json).map_err(|_| Issue::Unavailable)?;
+    match data["BackendState"].as_str() {
+        Some("Running") => {}
+        Some("Stopped" | "NeedsLogin" | "NeedsMachineAuth" | "Starting") => {
+            return Err(Issue::Disconnected);
+        }
+        _ => return Err(Issue::Unavailable),
+    }
+    let nodes = data["Peer"].as_object().ok_or(Issue::Unavailable)?;
     let mut by_ip = BTreeMap::new();
     for node in nodes.values() {
         let Some(online) = node["Online"].as_bool() else {
@@ -93,7 +103,7 @@ fn peers(json: &[u8]) -> Vec<(PathBuf, String, bool)> {
         .map(|(ip, (name, online))| (PathBuf::from(format!(r"\\{ip}")), name, online))
         .collect();
     rows.sort_by_cached_key(|(_, name, online)| (!online, name.to_lowercase()));
-    rows
+    Ok(rows)
 }
 
 #[cfg(test)]
@@ -103,7 +113,7 @@ mod tests {
     #[test]
     #[ignore = "requires an active Tailscale client and an online desktop peer"]
     fn installed_client_lists_computers() {
-        let rows = computers();
+        let rows = computers().unwrap();
         assert!(rows.iter().any(|row| row.2));
         assert!(
             rows.iter()
@@ -121,15 +131,17 @@ mod tests {
             "e":{"HostName":"Desktop","OS":"windows","Online":true,"TailscaleIPs":["100.65.1.5"]}
         }});
         assert_eq!(
-            peers(data.to_string().as_bytes()),
+            peers(data.to_string().as_bytes()).unwrap(),
             vec![
                 (PathBuf::from(r"\\100.65.1.5"), "Desktop".into(), true),
                 (PathBuf::from(r"\\100.65.1.2"), "NAS".into(), true),
                 (PathBuf::from(r"\\100.65.1.4"), "PC".into(), false)
             ]
         );
+        data["Peer"] = serde_json::json!({});
+        assert_eq!(peers(data.to_string().as_bytes()), Ok(Vec::new()));
         data["BackendState"] = "Stopped".into();
-        assert!(peers(data.to_string().as_bytes()).is_empty());
-        assert!(peers(b"invalid").is_empty());
+        assert_eq!(peers(data.to_string().as_bytes()), Err(Issue::Disconnected));
+        assert_eq!(peers(b"invalid"), Err(Issue::Unavailable));
     }
 }

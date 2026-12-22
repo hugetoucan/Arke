@@ -264,6 +264,26 @@ fn network_favorite_survives_discovery_refresh(cx: &mut TestAppContext) {
     assert!(!current(cx).is_pinned(&pc, &[]));
 }
 
+#[cfg(windows)]
+#[gpui::test]
+fn network_diagnostics_follow_the_section_and_keep_cached_hosts(cx: &mut TestAppContext) {
+    let (ws, cx) = window(cx);
+    ws.update(cx, |ws, cx| {
+        ws.set_test_computers(vec![PathBuf::from(r"\\studio")], cx);
+        ws.simulate_network_delay(true, cx);
+    });
+    refresh(cx);
+    assert!(drawn(cx, "windows-slow") && drawn(cx, "tailscale-discovery"));
+    let at = bounds(cx, "network-header").center();
+    click(cx, at);
+    assert!(!drawn(cx, "windows-slow") && !drawn(cx, "tailscale-discovery"));
+    ws.update(cx, |ws, cx| ws.simulate_network_delay(false, cx));
+    let at = bounds(cx, "network-header").center();
+    click(cx, at);
+    assert!(drawn(cx, "windows-discovery") && drawn(cx, "sidebar studio"));
+    assert!(!drawn(cx, "windows-slow"));
+}
+
 /// Network collapses to its heading and expands again; its add button stays.
 #[gpui::test]
 fn network_collapses_to_its_heading(cx: &mut TestAppContext) {
