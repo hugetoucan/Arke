@@ -274,12 +274,19 @@ fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Op
 
 /// Check once (background thread): `Ok(None)` means up to date.
 pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
-    let repo = build_info::RELEASES_REPO;
+    check_from(build_info::RELEASES_REPO, channel, routed_text)
+}
+
+fn check_from(
+    repo: &str,
+    channel: Channel,
+    fetch: impl Fn(&str, &[&str]) -> Result<String, crate::platform::http::HttpError>,
+) -> Result<Option<Release>, UpdateError> {
     if repo.is_empty() {
         return Err(UpdateError::NoSource);
     }
     let current = Version::parse(build_info::VERSION).ok_or(UpdateError::BadVersion)?;
-    let found = match routed_text(
+    let found = match fetch(
         &format!("https://api.github.com/repos/{repo}/releases?per_page=30"),
         &["Accept: application/vnd.github+json"],
     ) {
@@ -288,7 +295,7 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
         // where many people share one (a school, an office, a café) (#183).
         Err(crate::platform::http::HttpError::Status(403 | 429)) => {
             log::info!("update check: GitHub API limit reached, reading the releases feed");
-            let feed = routed_text(&format!("https://github.com/{repo}/releases.atom"), &[])?;
+            let feed = fetch(&format!("https://github.com/{repo}/releases.atom"), &[])?;
             pick_from_feed(&feed, repo, channel, &current)
         }
         Err(err) => return Err(err.into()),
@@ -1863,6 +1870,29 @@ fn unix_now() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fork_distinguishes_empty_releases_from_network_failure() {
+        use crate::platform::http::HttpError;
+        let repo = "hugetoucan/Arke";
+        assert!(
+            check_from(repo, Channel::Stable, |url, _| {
+                assert_eq!(
+                    url,
+                    "https://api.github.com/repos/hugetoucan/Arke/releases?per_page=30"
+                );
+                Ok("[]".into())
+            })
+            .unwrap()
+            .is_none()
+        );
+        assert!(matches!(
+            check_from(repo, Channel::Stable, |_, _| Err(HttpError::System(
+                "offline".into()
+            ))),
+            Err(UpdateError::Http(HttpError::System(_)))
+        ));
+    }
 
     /// The hourly timer checks on every tick, even one a little early, and never twice in a row
     /// right after a check (a restart soon after starting doesn't ask GitHub again).

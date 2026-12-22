@@ -107,6 +107,9 @@ Add New › Application, choose Arke, and give it Meta+E.
 
 ## Network access
 
+The Arke+ portable build checks releases in hugetoucan/Arke. Its update verification
+key differs from upstream Arke's. Regular development builds leave checks disabled.
+
 Arke goes online only to check GitHub for a new version (about once an hour, can be turned off in
 Settings › About and updates), to download one, and to reach the network shares, SFTP, WebDAV and
 FTP locations you open yourself.

@@ -1150,6 +1150,26 @@ fn cmd_sign_check() -> Result<()> {
     Ok(())
 }
 
+/// Sign just the x64 portable update and its notes, without uploading a release.
+fn sign_portable(args: &[String]) -> Result<()> {
+    let [version] = args else {
+        anyhow::bail!("sign-portable needs a version")
+    };
+    ensure!(
+        version.split('.').count() == 3 && version.split('.').all(|n| n.parse::<u32>().is_ok()),
+        "expected a stable numeric version"
+    );
+    let key = signing_key()?;
+    check_key(&key)?;
+    for asset in [format!("arke-{version}.exe"), notes_asset(version, "en")] {
+        let file = root().join("dist").join(&asset);
+        ensure!(file.metadata()?.len() > 0, "empty asset {asset}");
+        write_sha256(&file)?;
+        sign(&file, &asset, version, &key)?;
+    }
+    Ok(())
+}
+
 /// Where Arke's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
@@ -1609,6 +1629,7 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("sign-portable") => sign_portable(rest),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(
             "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|gpui-patches> ..."
