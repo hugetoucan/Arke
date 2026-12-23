@@ -4,6 +4,9 @@
 //! `linux/sys.rs`, which replaces those it has ported); what only Windows'
 //! helper processes use (the menu and thumbnail hosts) has none.
 
+#[cfg(windows)]
+pub(crate) use super::windows::{discovery, folder_sync, tailscale};
+
 // The current user's SID as text (`None` when it can't be read)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::current_user_sid;

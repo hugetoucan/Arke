@@ -68,13 +68,28 @@ fn move_to_new_folder_is_undone_whole(cx: &mut TestAppContext) {
         }
     }));
     let (dir, view, cx) = open(cx, &shell, &["a.txt"]);
+    let original = dir.path().join("a.txt");
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+            store.update(
+                |s| {
+                    s.tags.save(None, "Review", 0x008800);
+                    s.tags.toggle(std::slice::from_ref(&original), "Review");
+                },
+                cx,
+            )
+        })
+    });
     right_click(&view, cx, Some(0));
     run_command(&view, cx, MenuCommand::MoveToNewFolder);
     wait_until(cx, &view, "moved", |v| v.running.count() == 0);
     let folder = dir.path().join(&*t!("ops.new_folder_name"));
     assert!(folder.is_dir());
+    assert!(settings(cx).tags.matches(&folder.join("a.txt"), "review"));
+    assert!(!settings(cx).tags.matches(&original, "review"));
 
     press(cx, &view, "ctrl-z");
+    assert!(settings(cx).tags.matches(&original, "review"));
     let back = Undo::PutBack(vec![PutBack {
         now: folder.join("a.txt").to_string_lossy().into_owned(),
         parent: dir.path().to_path_buf(),
@@ -85,6 +100,7 @@ fn move_to_new_folder_is_undone_whole(cx: &mut TestAppContext) {
 
     press(cx, &view, "ctrl-y");
     assert!(folder.is_dir(), "moved into it again");
+    assert!(settings(cx).tags.matches(&folder.join("a.txt"), "review"));
     std::fs::write(folder.join("mine.txt"), "the user's own").unwrap();
     press(cx, &view, "ctrl-z");
     assert!(folder.join("mine.txt").exists(), "not empty: it stays");

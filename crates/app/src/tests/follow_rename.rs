@@ -162,6 +162,8 @@ fn every_rename_is_followed_by_tabs_and_favorites(cx: &mut TestAppContext) {
                 |s| {
                     s.favorites = Some(vec![r"C:\a\x\sub".into(), r"C:\a".into()]);
                     s.pinned = vec![r"C:\a\x".into()];
+                    s.tags.save(None, "Review", 0x008800);
+                    s.tags.toggle(&[PathBuf::from(r"C:\a\x\f.txt")], "Review");
                     let key = crate::place_names::key(Path::new(r"C:\a\x"));
                     s.favorite_names.insert(key, "Work".into());
                 },
@@ -195,6 +197,10 @@ fn every_rename_is_followed_by_tabs_and_favorites(cx: &mut TestAppContext) {
         let shown = beside.update(cx, |v, _| v.display_path().map(Path::to_path_buf));
         assert_eq!(shown.as_deref(), Some(now.as_path()), "the tab, {how}");
         let settings = settings(cx);
+        assert!(
+            settings.tags.matches(&now.join("f.txt"), "review"),
+            "nested tag, {how}"
+        );
         assert_eq!(
             settings.pinned,
             std::slice::from_ref(&now),

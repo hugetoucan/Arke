@@ -10,18 +10,14 @@ impl Explorer {
 }
 
 #[cfg(windows)]
-mod engine;
-#[cfg(windows)]
 pub(super) use panel::Panel;
 
 #[cfg(windows)]
 mod panel {
-    use super::{
-        engine::{Plan, Progress},
-        *,
-    };
+    use super::*;
+    use crate::platform::sys::folder_sync::{Plan, Progress};
     use crate::theme;
-    use crate::{a11y::A11yExt as _, workspace::TooltipBelowExt as _};
+    use crate::workspace::TooltipBelowExt as _;
     use arke_core::{format::format_size, site::off_disk};
     use gpui::{ClickEvent, div, prelude::*};
     use rust_i18n::t;
@@ -54,16 +50,9 @@ mod panel {
     }
 
     fn button(id: &'static str, label: impl Into<String>) -> gpui::Stateful<gpui::Div> {
-        div()
-            .id(id)
-            .debug_selector(move || id.to_owned())
-            .flex_none()
-            .cursor_pointer()
-            .px(theme::s_6())
-            .py(theme::s_4())
-            .rounded(theme::r_8())
-            .hover(|d| d.bg(theme::wash_strong()))
-            .child(label.into())
+        crate::components::Button::new(id, label.into())
+            .variant(crate::components::ButtonVariant::Subtle)
+            .into_div()
     }
 
     impl Explorer {
@@ -107,7 +96,7 @@ mod panel {
                     .px(theme::s_8())
                     .text_size(theme::fs_12())
                     .child(
-                        button(
+                        crate::components::Button::new(
                             if self.pane.active {
                                 "folder-sync"
                             } else {
@@ -115,8 +104,8 @@ mod panel {
                             },
                             format!("⇄ {}", t!("sync.title")),
                         )
-                        .bg(theme::surface())
-                        .a11y_button(t!("sync.title"))
+                        .variant(crate::components::ButtonVariant::Quiet)
+                        .into_div()
                         .tooltip_below(format!("{} → {}", a.display(), b.display()))
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {

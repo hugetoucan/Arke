@@ -7,6 +7,7 @@ pub(crate) mod exe_follow;
 pub(crate) mod folder_com;
 pub(crate) mod folder_continue;
 pub(crate) mod folder_handler;
+pub(crate) mod folder_sync;
 pub(crate) mod machine_class;
 pub(crate) mod pipe;
 pub(crate) mod placeholders;

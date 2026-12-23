@@ -25,15 +25,9 @@ pub(super) struct Panel {
 }
 
 fn button(id: impl Into<gpui::ElementId>, label: String) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .cursor_pointer()
-        .flex_none()
-        .px(theme::s_8())
-        .py(theme::s_4())
-        .rounded(theme::r_8())
-        .hover(|d| d.bg(theme::wash_strong()))
-        .child(label)
+    crate::components::Button::new(id, label)
+        .variant(crate::components::ButtonVariant::Subtle)
+        .into_div()
 }
 
 impl Explorer {
@@ -125,7 +119,7 @@ impl Explorer {
                 tags.colors.get(name).map(|color| {
                     div()
                         .size(theme::s_8())
-                        .rounded_full()
+                        .rounded(theme::r_12())
                         .bg(rgb(*color))
                         .into_any_element()
                 })
@@ -165,7 +159,7 @@ impl Explorer {
                 div()
                     .id(("tag-color", ix))
                     .size(theme::icon())
-                    .rounded_full()
+                    .rounded(theme::r_12())
                     .bg(rgb(color))
                     .cursor_pointer()
                     .when(panel.color == color, |d| {
@@ -223,7 +217,12 @@ impl Explorer {
                 .flex()
                 .items_center()
                 .gap(theme::s_4())
-                .child(div().size(theme::s_12()).rounded_full().bg(rgb(color)))
+                .child(
+                    div()
+                        .size(theme::s_12())
+                        .rounded(theme::r_12())
+                        .bg(rgb(color)),
+                )
                 .child(div().flex_1().min_w_0().truncate().child(name.clone()))
                 .when(!panel.paths.is_empty(), |d| {
                     d.child(

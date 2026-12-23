@@ -3,7 +3,7 @@
 //! (#241).
 
 #[cfg(windows)]
-use crate::platform::windows::tailscale::Issue as TailIssue;
+use crate::platform::sys::tailscale::Issue as TailIssue;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -1323,7 +1323,7 @@ impl Sidebar {
             let _ = std::thread::Builder::new()
                 .name("tailscale-status".into())
                 .spawn(move || {
-                    let _ = tx.send(crate::platform::windows::tailscale::computers());
+                    let _ = tx.send(crate::platform::sys::tailscale::computers());
                 });
             cx.spawn(async move |this, cx| {
                 let rows = rx.recv_async().await.unwrap_or(Err(TailIssue::Unavailable));
@@ -1393,7 +1393,7 @@ impl Sidebar {
         let _ = std::thread::Builder::new()
             .name("network-folder".into())
             .spawn(move || {
-                if let Ok(hosts) = crate::platform::windows::discovery::computers() {
+                if let Ok(hosts) = crate::platform::sys::discovery::computers() {
                     let _ = tx.send(hosts);
                 }
             });

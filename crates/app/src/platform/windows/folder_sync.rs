@@ -14,7 +14,7 @@ use std::{
 use windows::{Win32::Storage::FileSystem::*, core::HSTRING};
 
 #[derive(Default)]
-pub(super) struct Progress {
+pub(crate) struct Progress {
     pub cancel: AtomicBool,
     pub done: AtomicUsize,
     pub current_bytes: std::sync::atomic::AtomicU64,
@@ -59,7 +59,7 @@ fn inspect(path: &Path) -> io::Result<Option<Item>> {
 }
 
 #[derive(Debug)]
-pub(super) struct Row {
+pub(crate) struct Row {
     pub path: PathBuf,
     pub selected: bool,
     source: Item,
@@ -67,26 +67,26 @@ pub(super) struct Row {
 }
 
 impl Row {
-    pub(super) fn blocked(&self) -> bool {
+    pub(crate) fn blocked(&self) -> bool {
         !matches!(
             (self.source, self.target),
             (Item::File(..), None | Some(Item::File(..))) | (Item::Folder, None)
         )
     }
-    pub(super) fn replace(&self) -> bool {
+    pub(crate) fn replace(&self) -> bool {
         self.target.is_some()
     }
-    pub(super) fn size(&self) -> u64 {
+    pub(crate) fn size(&self) -> u64 {
         if let Item::File(n, _) = self.source {
             n
         } else {
             0
         }
     }
-    pub(super) fn folder(&self) -> bool {
+    pub(crate) fn folder(&self) -> bool {
         self.source == Item::Folder
     }
-    pub(super) fn comparison(&self) -> Option<(u64, std::cmp::Ordering)> {
+    pub(crate) fn comparison(&self) -> Option<(u64, std::cmp::Ordering)> {
         if let (Item::File(_, a), Some(Item::File(n, b))) = (self.source, self.target) {
             Some((n, a.cmp(&b)))
         } else {
@@ -96,7 +96,7 @@ impl Row {
 }
 
 #[derive(Debug)]
-pub(super) struct Plan {
+pub(crate) struct Plan {
     from: PathBuf,
     to: PathBuf,
     pub rows: Vec<Row>,
@@ -120,7 +120,7 @@ fn root(path: &Path) -> io::Result<PathBuf> {
 }
 
 impl Plan {
-    pub(super) fn scan(from: &Path, to: &Path, progress: &Progress) -> io::Result<Self> {
+    pub(crate) fn scan(from: &Path, to: &Path, progress: &Progress) -> io::Result<Self> {
         progress.check()?;
         let from = root(from)?;
         let to = root(to)?;
@@ -209,7 +209,7 @@ impl Plan {
         Ok(())
     }
 
-    pub(super) fn apply(&self, progress: &Progress) -> io::Result<()> {
+    pub(crate) fn apply(&self, progress: &Progress) -> io::Result<()> {
         progress.check()?;
         for path in [&self.from, &self.to] {
             if root(path)? != *path {
