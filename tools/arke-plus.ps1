@@ -36,33 +36,7 @@ try {
     [void]$start.Environment.Remove('MINISIGN_SECRET_KEY')
     $child.WaitForExit()
     if ($child.ExitCode) { throw 'Signature verification failed' }
-    # Archive only the signed payload, marker and public documentation. Never
-    # package a running copy's profile or staging directory.
-    $archive = Join-Path $PWD "dist/Arke-Plus-$Version-windows-x64.zip"
-    $staging = "$archive.$([guid]::NewGuid()).tmp"
-    $zip = [IO.Compression.ZipFile]::Open($staging, 'Create')
-    try {
-        $entries = [ordered]@{
-            "dist/arke-$Version.exe" = 'arke.exe'
-            "dist/arke-$Version.exe.minisig" = 'arke.exe.minisig'
-            "dist/arke-$Version-notes.md" = 'README.md'
-            "dist/arke-$Version-notes.md.minisig" = 'README.md.minisig'
-            'LICENSE' = 'LICENSE'
-            'THIRD_PARTY_NOTICES.md' = 'THIRD_PARTY_NOTICES.md'
-            'THIRD_PARTY_LICENSES.md' = 'THIRD_PARTY_LICENSES.md'
-            'docs/arke-plus-licenses.md' = 'arke-plus-licenses.md'
-        }
-        foreach ($file in $entries.Keys) {
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $zip, (Resolve-Path -LiteralPath $file).Path, $entries[$file])
-        }
-        [void]$zip.CreateEntry('portable')
-    } finally {
-        $zip.Dispose()
-    }
-    [IO.File]::Move($staging, $archive, $true)
-    $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -LiteralPath "$archive.sha256" -Encoding ascii -Value "$digest  $([IO.Path]::GetFileName($archive))"
+    & "$PSScriptRoot/package-arke-plus.ps1" -Version $Version
 } finally {
     Pop-Location
 }
