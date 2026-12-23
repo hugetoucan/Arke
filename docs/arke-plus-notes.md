@@ -1,4 +1,4 @@
-# Arke+ 0.14.2
+# Arke+ 0.14.3
 
 Extract the entire ZIP into its own writable folder, then run arke.exe.
 The blue folder with a mint plus identifies this fork. Keep the empty

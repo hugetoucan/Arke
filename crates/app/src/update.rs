@@ -2678,6 +2678,43 @@ mod tests {
         );
     }
 
+    /// Exercise the fork's actual update key and replacement logic in a disposable profile.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "requires two local Arke+ builds and a detached signature"]
+    fn signed_portable_upgrade_preserves_profile() {
+        let releases = PathBuf::from(std::env::var_os("ARKE_TEST_RELEASE_DIR").unwrap());
+        let prior = PathBuf::from(std::env::var_os("ARKE_TEST_PRIOR_EXE").unwrap());
+        let version = std::env::var("ARKE_TEST_RELEASE_VERSION").unwrap();
+        let asset = format!("arke-{version}.exe");
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let exe = dir.join("arke.exe");
+        let new = dir.join(&asset);
+        std::fs::copy(&prior, &exe).unwrap();
+        std::fs::copy(releases.join(&asset), &new).unwrap();
+        std::fs::copy(
+            releases.join(format!("{asset}.minisig")),
+            signature_path(&new),
+        )
+        .unwrap();
+        std::fs::write(dir.join("portable"), b"").unwrap();
+        std::fs::create_dir(dir.join("data")).unwrap();
+        let profile = dir.join("data/settings.json");
+        let settings = br#"{"show_hidden":true,"language":"ru"}"#;
+        std::fs::write(&profile, settings).unwrap();
+        let checked = check_download(&new).unwrap();
+        swap_in(&new, &exe).unwrap();
+        drop(checked);
+        assert_eq!(std::fs::read(&exe).unwrap(), std::fs::read(&new).unwrap());
+        assert_eq!(
+            std::fs::read(old_path(&exe)).unwrap(),
+            std::fs::read(prior).unwrap()
+        );
+        assert_eq!(std::fs::read(profile).unwrap(), settings);
+        assert!(dir.join("portable").is_file());
+    }
+
     /// The new exe goes in by two renames after the copy, the old one stays as `.old`.
     #[test]
     fn swaps_the_exe_keeping_the_old_one() {
