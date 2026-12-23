@@ -18,6 +18,41 @@ fn long_file() -> Entry {
     .with_created(Some(at))
 }
 
+#[gpui::test]
+fn archicad_provider_and_missing_preview(cx: &mut TestAppContext) {
+    let dir = r"C:\projects";
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        dir,
+        vec![file("model.pln", 2 << 30), file("unavailable.pln", 1024)],
+    );
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), dir);
+    wait_until(cx, &view, "load", loaded(dir));
+    view.update(cx, |v, cx| {
+        v.display.preview_pane = true;
+        cx.notify();
+    });
+    cx.simulate_keystrokes("down");
+    wait_until_app(cx, &view, "Archicad picture", previewed);
+    assert!(view.update(cx, |v, cx| matches!(
+        v.preview.read(cx).shown().map(|p| &p.body),
+        Some(PreviewBody::Image { .. })
+    )));
+    assert!(
+        shell
+            .video_thumbs
+            .lock()
+            .contains(&Path::new(dir).join("model.pln"))
+    );
+    cx.simulate_keystrokes("down");
+    wait_until_app(cx, &view, "missing provider", |v, cx| {
+        v.preview.read(cx).shown().is_some_and(|p| {
+            p.entry.name.as_ref() == "unavailable.pln" && matches!(p.body, PreviewBody::Nothing)
+        })
+    });
+}
+
 fn previewed(v: &Explorer, cx: &App) -> bool {
     v.preview
         .read(cx)

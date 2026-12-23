@@ -1712,6 +1712,22 @@ impl PreviewPane {
                                 &self.previewer.scroll,
                                 &self.previewer.scrollbar,
                             )
+                        } else if matches!(preview.body, PreviewBody::Nothing)
+                            && !preview.entry.is_dir_like()
+                            && matches!(preview.entry.extension(), "max" | "pln" | "psd" | "psb")
+                        {
+                            div()
+                                .size_full()
+                                .flex()
+                                .flex_col()
+                                .items_center()
+                                .justify_center()
+                                .gap(theme::s_8())
+                                .text_color(theme::text_subtle())
+                                .text_size(theme::fs_12())
+                                .child(preview_icon(preview, crate::theme::scaled_px(32.)))
+                                .child(t!("preview.no_preview").into_owned())
+                                .into_any_element()
                         } else if let Some(icon) = self.own_icon(preview) {
                             icon
                         } else if matches!(preview.body, PreviewBody::Locked) {

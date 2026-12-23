@@ -423,6 +423,8 @@ pub fn can_audio_thumbnail(entry: &Entry) -> bool {
 /// asking Windows' thumbnail handlers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DesignFile {
+    /// 3ds Max compound documents with a SummaryInformation thumbnail.
+    Max,
     /// Photoshop (`.psd`, `.psb`): the thumbnail among its image resources.
     Photoshop,
     /// Illustrator (`.ai`): the thumbnail in its XMP metadata.
@@ -435,6 +437,7 @@ pub enum DesignFile {
 pub fn design_file(ext: &str) -> Option<DesignFile> {
     match ext {
         "psd" | "psb" => Some(DesignFile::Photoshop),
+        "max" => Some(DesignFile::Max),
         "ai" => Some(DesignFile::Illustrator),
         "epub" => Some(DesignFile::Epub),
         _ => None,
@@ -906,6 +909,7 @@ mod tests {
         assert!(!can_audio_thumbnail(&file("song.mp3", 0)));
         assert!(!can_audio_thumbnail(&file("clip.mp4", 1000)));
         assert!(can_design_thumbnail(&file("Poster.PSD", 1000)));
+        assert!(can_design_thumbnail(&file("Scene.MAX", 4 << 30)));
         assert!(can_design_thumbnail(&file("big.psb", 8 << 30)));
         assert!(can_design_thumbnail(&file("logo.ai", 1000)));
         assert!(!can_design_thumbnail(&file("logo.ai", 0)));

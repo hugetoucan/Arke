@@ -584,6 +584,7 @@ pub(super) fn shows_pixel_size(path: &Path, entry: &Entry) -> bool {
     let ext = entry.extension();
     !matches!(known_kind(path, entry), FileKind::Video | FileKind::Audio)
         && ext != "svg"
+        && ext != "pln"
         && (!arke_core::filetype::is_shell_image_extension(ext)
             || arke_core::filetype::is_jxl_extension(ext))
         && arke_core::filetype::design_file(ext).is_none()
@@ -770,6 +771,15 @@ pub(super) fn load(
     // A plain gzip file: `.tar.gz` was listed above as an archive.
     if entry.extension() == "gz" {
         return load_gzip(fs, shell, path, entry);
+    }
+    // Archicad stores an optional project picture. Ask its isolated shell provider
+    // even for large projects. Never try to render project bytes as text.
+    if entry.extension() == "pln" {
+        return if size > 0 && !entry.is_cloud_placeholder() && !off_disk(path) {
+            shell_picture(fs, shell, path, entry)
+        } else {
+            PreviewData::Nothing
+        };
     }
     // A design file: the thumbnail it carries (#365), as in the icons view. Not on a server,
     // where opening the file could fetch all of it.

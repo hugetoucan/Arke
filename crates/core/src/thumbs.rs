@@ -587,6 +587,10 @@ pub fn design_thumbnail(
     max_side: u32,
 ) -> Option<Thumbnail> {
     let embedded = match design {
+        crate::filetype::DesignFile::Max => {
+            let bmp = crate::max_preview::bitmap(fs.open(path).ok()?)?;
+            return decode_thumbnail(&bmp, max_side).ok();
+        }
         crate::filetype::DesignFile::Photoshop => {
             let mut reader = fs.open(path).ok()?;
             crate::design::psd_thumbnail(&mut reader)?

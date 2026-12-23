@@ -119,6 +119,7 @@ pub mod folder_shortcut;
 pub mod format;
 pub mod frecency;
 pub mod fs;
+mod max_preview;
 pub mod gzip;
 pub mod hash;
 pub mod history;
