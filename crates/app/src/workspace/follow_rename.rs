@@ -14,7 +14,7 @@ use crate::settings::SettingsStore;
 pub(crate) struct Renames(HashMap<String, PathBuf>);
 
 impl Renames {
-    fn new<'a>(renamed: impl IntoIterator<Item = (&'a Path, &'a Path)>) -> Self {
+    pub(crate) fn new<'a>(renamed: impl IntoIterator<Item = (&'a Path, &'a Path)>) -> Self {
         Self(
             renamed
                 .into_iter()

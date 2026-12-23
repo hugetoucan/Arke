@@ -701,6 +701,7 @@ impl Explorer {
             }
             entries.extend([
                 item(lab("refresh", t!("menu.refresh")), KEYED, C::Refresh),
+                item(t!("tags.title"), None, C::Tags),
                 MenuEntry::Separator,
             ]);
             // In an archive: all of it, beside the archive, as File Explorer's "Extract all".
@@ -959,6 +960,7 @@ impl Explorer {
             None,
             C::CopyPath,
         ));
+        entries.push(item(t!("tags.title"), None, C::Tags));
         // The tree names nested rows by their path below the folder shown.
         if self.tree_active() {
             entries.push(item(
@@ -1310,6 +1312,7 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             | C::Refresh => Some("view"),
             C::KeepOnDevice | C::FreeUpSpace => Some("cloud"),
             C::AddToShelf => Some("shelf"),
+            C::Tags => Some("tags"),
             C::MoveToNewFolder => Some("move_new_folder"),
             _ => None,
         },

@@ -357,14 +357,37 @@ impl Explorer {
         }
         let entries = Arc::clone(&model.entries);
         let query = Query::parse(&self.query, crate::platform::sys::clock());
-        if query.content_needle().is_some() {
+        let tag_filter = self.query.strip_prefix("tag:").map(|needle| {
+            (
+                model.path.to_path_buf(),
+                needle.trim().to_lowercase(),
+                SettingsStore::global(cx).read(cx).settings.tags.clone(),
+            )
+        });
+        if tag_filter.is_none() && query.content_needle().is_some() {
             self.start_content_filter(key, entries, query, cx);
             return;
         }
         self.filter.content = None;
         let similar = key.4;
-        if entries.len() <= INLINE_FILTER_MAX {
-            let found = filter_by_query(&entries, &query, similar).unwrap_or_default();
+        let inline = entries.len() <= INLINE_FILTER_MAX;
+        let compute = move || {
+            let found = if let Some((dir, needle, tags)) = tag_filter {
+                arke_core::filter::NameHits {
+                    entries: entries
+                        .iter()
+                        .filter(|entry| tags.matches(&dir.join(&*entry.name), &needle))
+                        .cloned()
+                        .collect(),
+                    similar: 0,
+                }
+            } else {
+                filter_by_query(&entries, &query, similar).unwrap_or_default()
+            };
+            (query, found)
+        };
+        if inline {
+            let (query, found) = compute();
             self.filter.result = Some(Filtered::new(key, &query, found));
             self.filter.inflight = None;
             self.filter.task = None;
@@ -375,10 +398,7 @@ impl Explorer {
         self.filter.task = Some(cx.spawn(async move |this, cx| {
             let (query, found) = cx
                 .background_executor()
-                .spawn(async move {
-                    let found = filter_by_query(&entries, &query, similar).unwrap_or_default();
-                    (query, found)
-                })
+                .spawn(async move { compute() })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.filter.inflight = None;

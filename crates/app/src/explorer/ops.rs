@@ -537,6 +537,7 @@ pub(crate) struct OpFollowUp {
     fill: Option<crate::shell::NewFill>,
     /// This undoes a rename: what it renames back ([`renames_undone`]).
     renamed_back: Vec<(PathBuf, PathBuf)>,
+    moved_tags_back: Vec<(PathBuf, PathBuf)>,
     /// This undoes the operation with this id in [`UndoHistory`], and its verb.
     undoing: Option<(u64, &'static str)>,
     /// This is an undo: the folders items come back to or leave by it, which the sidebar's tree
@@ -3595,6 +3596,17 @@ impl Explorer {
             select,
             redo: entry.redo.clone().map(|op| Box::new((entry.verb, op))),
             renamed_back: renames_undone(&entry.undo),
+            moved_tags_back: match &entry.undo {
+                Undo::PutBack(items)
+                    if matches!(entry.redo.as_ref(), Some(FileOp::Move { .. })) =>
+                {
+                    items
+                        .iter()
+                        .map(|item| (PathBuf::from(&item.now), item.parent.join(&item.name)))
+                        .collect()
+                }
+                _ => Vec::new(),
+            },
             undoing: Some((entry.id, entry.verb)),
             undone_in: undone_in(&entry.undo),
             into_new: entry.into_new.clone(),
@@ -4162,6 +4174,24 @@ impl Explorer {
             cx,
         );
         // Tabs on a renamed folder, in any window, and the favorites go on to its new path.
+        let moved = match (follow.op.as_deref(), follow.undo.as_ref()) {
+            (Some(FileOp::Move { .. }), Some(Undo::PutBack(items))) => items
+                .iter()
+                .map(|item| (item.parent.join(&item.name), PathBuf::from(&item.now)))
+                .collect(),
+            (None, _) => renamed_back(follow.moved_tags_back, &result),
+            _ => Vec::new(),
+        };
+        if !moved.is_empty() {
+            let changes = crate::workspace::Renames::new(
+                moved
+                    .iter()
+                    .map(|(from, to)| (from.as_path(), to.as_path())),
+            );
+            crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                store.update(|settings| settings.tags.rebase(&changes), cx);
+            });
+        }
         let renamed = match follow.op.as_deref() {
             Some(op) => renamed_paths(op, follow.undo.as_ref(), &result),
             None => renamed_back(follow.renamed_back, &result),

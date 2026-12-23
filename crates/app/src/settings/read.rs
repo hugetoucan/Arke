@@ -107,7 +107,7 @@ settings! {
         search_network_auto search_network_excluded
         search_skipped_drives search_excluded search_defaults_added_back
         net_places_removed remote_places
-        insecure_http dav_redirects place_names favorite_names favorite_files hidden_places sidebar_collapsed
+        insecure_http dav_redirects place_names favorite_names favorite_files hidden_places sidebar_collapsed tags
         sidebar_peek sidebar_follow
         layout_tip_seen font background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails

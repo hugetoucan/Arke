@@ -515,6 +515,7 @@ impl Explorer {
                 Some(press),
                 rename_box_h(self.row_height()),
             ))
+            .children(self.tag_badges(ix, cx))
             .children(super::super::compare::compare_badge(
                 self.compare_mark(&entry.name),
             ))

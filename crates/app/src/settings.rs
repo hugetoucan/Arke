@@ -1064,6 +1064,7 @@ pub(crate) struct Settings {
     pub(crate) place_names: crate::place_names::Names,
     /// Names the user gave favorites (#259), shown on their tile or row in the sidebar only.
     pub(crate) favorite_names: crate::place_names::Names,
+    pub(crate) tags: crate::tags::Tags,
     pub(crate) theme: ThemeMode,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
@@ -1405,6 +1406,7 @@ impl Default for Settings {
             dav_redirects: std::collections::BTreeMap::new(),
             place_names: crate::place_names::Names::new(),
             favorite_names: crate::place_names::Names::new(),
+            tags: crate::tags::Tags::default(),
             favorite_files: Vec::new(),
             theme: ThemeMode::default(),
             accent: Accent::default(),
@@ -1945,6 +1947,7 @@ impl Settings {
     /// path, in their place and with the names they were given. Where the new path is a favorite
     /// already (of an item long gone), one stays.
     pub(crate) fn follow_renames(&mut self, renames: &crate::workspace::Renames) {
+        self.tags.rebase(renames);
         use crate::place_names::key;
         let mut names = Vec::new();
         let mut moved = false;

@@ -2,6 +2,23 @@
 
 use super::*;
 
+#[gpui::test]
+fn tags_assign_then_filter(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(Path::new(r"C:\t"), vec![file("a.txt", 0), file("b.txt", 0)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\t");
+    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    right_click(&view, cx, Some(0));
+    super::popup_menus::highlight_row(cx, &t!("tags.title"));
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("tag-panel").is_some());
+    cx.simulate_input("Review");
+    cx.simulate_keystrokes("enter");
+    click_drawn(cx, "tag-filter-0");
+    assert_eq!(view.update(cx, |v, _| view_names(v)), ["a.txt"]);
+}
+
 /// Background menu: "New text document" picks a unique name (number before the extension) and
 /// starts renaming. "Show more options" reads this folder's background menu.
 #[gpui::test]

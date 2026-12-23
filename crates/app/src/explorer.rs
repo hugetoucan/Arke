@@ -90,6 +90,7 @@ mod shelf_ops;
 pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
+mod tags;
 mod sortopts;
 pub(crate) use sortopts::{GroupPick, SORT_COLUMNS, group_picks};
 mod status_chip;
@@ -1137,6 +1138,7 @@ pub(crate) struct Explorer {
     /// The keyboard in the row's flyouts, Sort and View options.
     flyout: toolbar::FlyoutKeys,
     filter_input: Entity<TextInput>,
+    tag_panel: Option<tags::Panel>,
     /// What the search box holds: its tokens, then its text (without an uncommitted IME
     /// composition).
     pub(crate) query: String,
@@ -1581,6 +1583,7 @@ impl Explorer {
             toolbar: toolbar::ToolbarKeys::new(cx.focus_handle()),
             flyout: toolbar::FlyoutKeys::new(cx.focus_handle()),
             filter_input,
+            tag_panel: None,
             query: String::new(),
             filter_terms: Vec::new(),
             filter: filters::ListFilter::default(),
@@ -1728,6 +1731,10 @@ impl Explorer {
     }
 
     fn on_settings_changed(&mut self, settings: Entity<SettingsStore>, cx: &mut Context<Self>) {
+        if self.query.starts_with("tag:") && !self.search.mode {
+            self.filter.clear();
+            self.ensure_filtered(cx);
+        }
         // Every pane of every window runs this at each change: what it needs is read from the
         // shared settings, which are not copied (only the names map, when it changed).
         let (bar, group, language, remember_views, defaults, show_hidden, hidden_rules) = {

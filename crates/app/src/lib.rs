@@ -151,6 +151,7 @@ mod search_history;
 mod session;
 mod session_state;
 mod settings;
+mod tags;
 mod shelf;
 mod shell;
 #[cfg(windows)]

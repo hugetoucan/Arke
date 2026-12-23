@@ -252,6 +252,7 @@ pub(crate) enum MenuCommand {
     /// Pin or unpin (the current folder if nothing is selected). Goes to the tiles if one is free,
     /// else the list below.
     TogglePin,
+    Tags,
     /// Open this folder in a new window.
     OpenInNewWindow,
     /// Windows Properties dialog, opened in the menu process so third-party property sheets stay
@@ -374,6 +375,7 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::ViewPhotos => Icon::ViewPhotos,
         C::RevealInExplorer => Icon::Explorer,
         C::TogglePin => Icon::Pin,
+        C::Tags => Icon::Pin,
         C::NewTextFile | C::NewFileIn => Icon::Plus,
         C::Properties => Icon::Info,
         C::OpenWith(_) | C::OpenWithType(_) | C::ChooseApp => Icon::OpenWith,

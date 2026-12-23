@@ -342,6 +342,7 @@ impl Render for Explorer {
                     // beside its accent edge (D779).
                     .children((self.pane.split && self.pane.active).then(active_tint))
                     .child(self.render_pane_bar(window, cx))
+                    .children(self.render_tags(cx))
                     .child(
                         div()
                             .flex()

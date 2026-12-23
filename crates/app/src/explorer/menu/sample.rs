@@ -435,6 +435,7 @@ fn closing_rows(rows: &mut Vec<MenuEntry>, new_folder: bool, rename: bool) {
     rows.extend([
         item(lab("shelf", t!("menu.add_to_shelf")), KEYED, C::AddToShelf),
         item(lab("copy_path", t!("menu.copy_path")), None, C::CopyPath),
+        item(t!("tags.title"), None, C::Tags),
         item(
             lab("copy_rel", t!("menu.copy_relative_path")),
             None,
@@ -615,6 +616,7 @@ fn background() -> Vec<MenuEntry> {
         submenu("view", t!("menu.view"), None, "view"),
         submenu("sort_by", t!("settings.sort_by"), Some(Icon::Sort), "view"),
         item(lab("refresh", t!("menu.refresh")), KEYED, C::Refresh),
+        item(t!("tags.title"), None, C::Tags),
         MenuEntry::Separator,
         item(lab("copy_path", t!("menu.copy_path")), None, C::CopyPath),
         item(

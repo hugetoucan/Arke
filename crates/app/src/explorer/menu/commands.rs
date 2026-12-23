@@ -398,6 +398,11 @@ impl Explorer {
                 self.invoke_shell_menu(session, id, others, at, window);
             }
             C::TogglePin => self.toggle_favorite(&targets, cx),
+            C::Tags => self.open_tags(
+                targets.into_iter().map(|(path, _)| path).collect(),
+                window,
+                cx,
+            ),
         }
         cx.notify();
     }
