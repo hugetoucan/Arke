@@ -1,5 +1,10 @@
 # Arke+ 0.14.2
 
+Extract the entire ZIP into its own writable folder, then run arke.exe.
+The blue folder with a mint plus identifies this fork. Keep the empty
+portable marker beside the program. Settings and tags live in data.
+Back up data before changing versions. Do not extract over another Arke.
+
 The Windows sidebar now lists computers from Windows Network and Tailscale.
 Expand Offline to show disconnected peers. The two sources report their status
 separately. A slow Windows lookup no longer delays Tailscale refreshes.

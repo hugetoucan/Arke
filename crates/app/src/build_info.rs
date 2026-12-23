@@ -21,7 +21,8 @@ pub(crate) const THIRD_PARTY_NOTICES: &str = include_str!("../../../THIRD_PARTY_
 /// What Settings › About › Licenses shows: the notices, then every crate's license text.
 pub(crate) fn licenses_text() -> String {
     let licenses = crate::texts::unpack(THIRD_PARTY_LICENSES);
-    format!("{THIRD_PARTY_NOTICES}\n\n{licenses}")
+    let fork = include_str!("../../../docs/arke-plus-licenses.md");
+    format!("{THIRD_PARTY_NOTICES}\n\n{fork}\n\n{licenses}")
 }
 
 /// Release channel, ordered from most stable to newest.
@@ -83,6 +84,8 @@ mod license_tests {
         assert!(text.starts_with("# Third-party notices"), "notices first");
         assert!(text.contains("Unicode CLDR pinyin readings"));
         assert!(text.contains("UNICODE LICENSE V3"));
+        assert!(text.contains("libgit2 1.9.7"));
+        assert!(text.contains("cfb 0.17.0"));
         assert!(text.contains("# Third-party licenses"), "then the crates'");
     }
 

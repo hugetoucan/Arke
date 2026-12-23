@@ -69,6 +69,9 @@ fn main() {
         return;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/app/assets/brand");
+    // cargo run -p genicon -- plus regenerates only the Windows fork assets.
+    let plus = args.first().is_some_and(|arg| arg == "plus");
+    let root = if plus { root.join("plus") } else { root };
     let load = |name: &str| {
         let svg = std::fs::read(root.join(name)).expect("read SVG");
         usvg::Tree::from_data(&svg, &usvg::Options::default()).expect("parse SVG")
@@ -93,8 +96,10 @@ fn main() {
         let file = std::fs::File::create(root.join(name)).expect("write PNG");
         image.write_png(file).expect("write PNG");
     }
-    installer_images(&tree);
-    linux_icons(&tree);
+    if !plus {
+        installer_images(&tree);
+        linux_icons(&tree);
+    }
     println!("generated {}", root.display());
 }
 

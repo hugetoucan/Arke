@@ -10,9 +10,9 @@ use gpui::{AnyElement, Image, ImageFormat, IntoElement, ParentElement, Styled, d
 use crate::theme;
 
 static SMALL: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/arke-32.png")));
+    LazyLock::new(|| png(include_bytes!("../assets/brand/plus/arke-32.png")));
 static LARGE: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/arke-96.png")));
+    LazyLock::new(|| png(include_bytes!("../assets/brand/plus/arke-96.png")));
 
 fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
