@@ -2081,6 +2081,54 @@ cmd.toggle_sync_browsing:
   it: Esplorazione sincronizzata
   pl: Przeglądanie synchroniczne
   uk: Синхронний перегляд
+cmd.open_tags:
+  en: Manage tags
+  zh-TW: 管理標籤
+  zh-CN: 管理标签
+  de: Tags verwalten
+  es: Administrar etiquetas
+  pt-BR: Gerenciar etiquetas
+  ja: タグを管理
+  ru: Управление тегами
+  fr: Gérer les étiquettes
+  ko: 태그 관리
+  th: จัดการแท็ก
+  vi: Quản lý thẻ
+  it: Gestisci tag
+  pl: Zarządzaj tagami
+  uk: Керування тегами
+cmd.review_folder_sync:
+  en: Review folder sync
+  zh-TW: 預覽資料夾同步
+  zh-CN: 预览文件夹同步
+  de: Ordnerabgleich prüfen
+  es: Revisar sincronización de carpetas
+  pt-BR: Revisar sincronização de pastas
+  ja: フォルダーの同期を確認
+  ru: Синхронизация папок с предпросмотром
+  fr: Vérifier la synchronisation des dossiers
+  ko: 폴더 동기화 검토
+  th: ตรวจสอบการซิงค์โฟลเดอร์
+  vi: Xem trước đồng bộ thư mục
+  it: Verifica sincronizzazione cartelle
+  pl: Podgląd synchronizacji folderów
+  uk: Перегляд синхронізації папок
+sync.need_split:
+  en: Open two folders in split view first
+  zh-TW: 請先在分割檢視中開啟兩個資料夾
+  zh-CN: 请先在分栏视图中打开两个文件夹
+  de: Zuerst zwei Ordner in geteilter Ansicht öffnen
+  es: Abre dos carpetas en vista dividida
+  pt-BR: Abra duas pastas na exibição dividida
+  ja: 分割表示でフォルダーを2つ開いてください
+  ru: Откройте две папки в двухпанельном режиме
+  fr: Ouvrez deux dossiers en vue fractionnée
+  ko: 먼저 분할 보기에서 폴더 두 개를 여세요
+  th: เปิดสองโฟลเดอร์ในมุมมองแยกก่อน
+  vi: Mở hai thư mục ở chế độ chia đôi
+  it: Apri due cartelle nella vista divisa
+  pl: Otwórz dwa foldery w dwóch panelach
+  uk: Відкрийте дві папки у двох панелях
 cmd.compare_folders:
   en: Compare folders
   zh-TW: 比較資料夾

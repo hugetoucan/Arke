@@ -270,6 +270,8 @@ actions!(
         ViewList,
         /// Details view: folders expand in the list (setting, also in the view options flyout).
         ToggleTree,
+        OpenTags,
+        ReviewFolderSync,
         CopyToPeer,
         MoveToPeer,
         FocusOtherPane,

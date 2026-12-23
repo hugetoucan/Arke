@@ -939,6 +939,40 @@ mod tests {
         assert_eq!(cmd.launch, Some(preview(r#""C:\v\v.exe" {file}"#)));
     }
 
+    /// Exercise the Windows hand-off with an actual image decoder and a spaced Unicode path.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "set ARKE_PREVIEW_FFMPEG to the local ffmpeg.exe"]
+    fn external_preview_renders_a_real_image() {
+        let exe = std::path::PathBuf::from(std::env::var_os("ARKE_PREVIEW_FFMPEG").unwrap());
+        assert!(exe.is_absolute() && exe.is_file());
+        let tmp = tempfile::tempdir().unwrap();
+        let input = tmp.path().join("Проба цвета.ppm");
+        let output = tmp.path().join("preview.png");
+        std::fs::write(&input, b"P6\n2 1\n255\n\xff\0\0\0\xff\0").unwrap();
+        let args = format!(
+            r#"-nostdin -loglevel error -i {{file}} -frames:v 1 "{}""#,
+            output.display()
+        );
+        let command = look(&command_line(&exe, &args));
+        command.open(&crate::platform::SystemShell, &input).unwrap();
+        let start = std::time::Instant::now();
+        loop {
+            if let Ok(bytes) = std::fs::read(&output)
+                && let Ok(pic) = arke_core::thumbs::decode_thumbnail(&bytes, 64)
+            {
+                assert_eq!((pic.width, pic.height), (2, 1));
+                assert_eq!(pic.rgba, [255, 0, 0, 255, 0, 255, 0, 255]);
+                return;
+            }
+            assert!(
+                start.elapsed() < std::time::Duration::from_secs(10),
+                "no preview image"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+    }
+
     #[test]
     fn the_pipe_form_has_a_pipe_a_message_and_maybe_a_fallback() {
         let alone = look(PIPE);

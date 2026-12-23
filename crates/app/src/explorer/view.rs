@@ -407,7 +407,10 @@ impl Explorer {
     ) -> gpui::Stateful<gpui::Div> {
         // Every one goes through `unless_asking`: the keys of the pane do nothing while one of
         // its dialogs is open over it.
-        el.on_action(cx.listener(Self::unless_asking(Self::go_back)))
+        #[cfg(windows)]
+        let el = el.on_action(cx.listener(Self::unless_asking(Self::review_folder_sync)));
+        el.on_action(cx.listener(Self::unless_asking(Self::open_selection_tags)))
+            .on_action(cx.listener(Self::unless_asking(Self::go_back)))
             .on_action(cx.listener(Self::unless_asking(Self::go_forward)))
             .on_action(cx.listener(Self::unless_asking(Self::go_up)))
             .on_action(cx.listener(Self::unless_asking(Self::refresh)))

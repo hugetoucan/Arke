@@ -183,6 +183,14 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-shift-d"],
         crate::workspace::CompareFolders
     ),
+    #[cfg(windows)]
+    command!(
+        "review_folder_sync",
+        EXPLORER,
+        [],
+        crate::explorer::ReviewFolderSync
+    ),
+    command!("open_tags", EXPLORER, [], crate::explorer::OpenTags),
     command!(
         "toggle_sidebar",
         WORKSPACE,

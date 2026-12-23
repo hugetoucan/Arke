@@ -145,6 +145,31 @@ fn every_command_is_named_in_every_language() {
     }
 }
 
+#[gpui::test]
+#[cfg(windows)]
+fn palette_opens_tags_and_sync_review(cx: &mut TestAppContext) {
+    let (ws, cx) = start(cx);
+    for (command, selector) in [
+        ("cmd.open_tags", "tag-panel"),
+        ("cmd.review_folder_sync", "sync-cancel"),
+    ] {
+        if command == "cmd.review_folder_sync" {
+            cx.simulate_keystrokes("escape");
+            cx.run_until_parked();
+            super::tabs::split_to(&ws, cx, r"C:\a");
+        }
+        cx.simulate_keystrokes("ctrl-shift-p");
+        cx.run_until_parked();
+        let title = t!(command).into_owned();
+        cx.simulate_input(&title);
+        cx.run_until_parked();
+        assert_eq!(labels(&ws, cx).first(), Some(&title));
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert!(cx.debug_bounds(selector).is_some(), "{selector}");
+    }
+}
+
 /// #1627: a web page's address in the "Go to folder" box opens in the browser too.
 #[gpui::test]
 fn a_web_address_in_the_palette_opens_in_the_browser(cx: &mut TestAppContext) {

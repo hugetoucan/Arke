@@ -24,3 +24,6 @@ Details and icon views show local Git status next to names. Hover over
 a badge to see what it means. A folder summarizes changes below it.
 Press F5 to refresh after staging or committing elsewhere. No Git
 executable is required.
+
+Ctrl+Shift+P now includes Manage tags and Review folder sync. Both
+commands can be assigned shortcuts in Settings.

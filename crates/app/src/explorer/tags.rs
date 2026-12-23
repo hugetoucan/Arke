@@ -37,6 +37,20 @@ fn button(id: impl Into<gpui::ElementId>, label: String) -> gpui::Stateful<gpui:
 }
 
 impl Explorer {
+    pub(super) fn open_selection_tags(
+        &mut self,
+        _: &super::OpenTags,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let paths = self
+            .selected_targets()
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+        self.open_tags(paths, window, cx);
+    }
+
     pub(super) fn open_tags(
         &mut self,
         paths: Vec<PathBuf>,

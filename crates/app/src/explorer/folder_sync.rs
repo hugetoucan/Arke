@@ -67,6 +67,29 @@ mod panel {
     }
 
     impl Explorer {
+        pub(in crate::explorer) fn review_folder_sync(
+            &mut self,
+            _: &crate::explorer::ReviewFolderSync,
+            _: &mut gpui::Window,
+            cx: &mut Context<Self>,
+        ) {
+            if self.sync_panel.is_some() {
+                return;
+            }
+            if let (Some(a), Some(b)) = (self.current_path(), self.pane.peer.as_deref())
+                && !off_disk(a)
+                && !off_disk(b)
+            {
+                if !self.pane.comparing {
+                    cx.emit(crate::explorer::ExplorerEvent::ToggleCompare);
+                }
+                self.scan_sync(a.to_owned(), b.to_owned(), cx);
+            } else {
+                self.notice.text = Some(t!("sync.need_split").into_owned());
+                cx.notify();
+            }
+        }
+
         pub(in crate::explorer) fn sync_button(
             &self,
             cx: &mut Context<Self>,
