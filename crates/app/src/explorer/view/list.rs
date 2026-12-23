@@ -516,6 +516,7 @@ impl Explorer {
                 rename_box_h(self.row_height()),
             ))
             .children(self.tag_badges(ix, cx))
+            .children(self.git_badge(ix, &entry.name))
             .children(super::super::compare::compare_badge(
                 self.compare_mark(&entry.name),
             ))
@@ -934,8 +935,9 @@ impl Explorer {
     /// and its cloud state or lock.
     pub(super) fn corner_marks(&self, ix: usize, entry: &Entry, decor: &Decoration) -> Option<Div> {
         let compared = super::super::compare::compare_badge(self.compare_mark(&entry.name));
+        let git = self.git_badge(ix, &entry.name);
         let state = decor.state_on_tile(ix);
-        (compared.is_some() || state.is_some()).then(|| {
+        (compared.is_some() || state.is_some() || git.is_some()).then(|| {
             div()
                 .debug_selector(move || format!("corner-marks-{ix}"))
                 .absolute()
@@ -945,6 +947,7 @@ impl Explorer {
                 .items_center()
                 .gap(theme::s_4())
                 .children(compared)
+                .children(git)
                 .children(state)
         })
     }

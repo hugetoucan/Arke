@@ -19,6 +19,7 @@ name = "arke"
 path = "src/main.rs"
 
 [dependencies]
+git2.workspace = true
 tempfile.workspace = true
 arke-core.workspace = true
 arke-lang.workspace = true

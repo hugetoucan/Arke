@@ -19,3 +19,8 @@ Choose Sync on the source side to review a recursive copy. New items
 start selected. Replacements require individual selection. Reversing the
 arrow rescans both folders. Cancel stops further copying and keeps completed
 copies. Items unique to the destination are left alone.
+
+Details and icon views show local Git status next to names. Hover over
+a badge to see what it means. A folder summarizes changes below it.
+Press F5 to refresh after staging or committing elsewhere. No Git
+executable is required.

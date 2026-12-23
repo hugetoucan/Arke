@@ -11,6 +11,39 @@ use super::*;
 use crate::explorer::{ViewMode, drawn};
 use crate::settings::{Settings, SettingsStore};
 
+#[gpui::test]
+fn git_status_in_details_tiles_and_after_refresh(cx: &mut TestAppContext) {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let repo = git2::Repository::init(root).unwrap();
+    std::fs::write(root.join("note.txt"), b"new").unwrap();
+    let fs = FakeFs::new();
+    fs.insert_dir(root, vec![file("note.txt", 3)]);
+    let start = root.to_str().unwrap();
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), start);
+    wait_until(cx, &view, "loaded", loaded(start));
+    cx.executor().advance_clock(Duration::from_millis(300));
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("git-?-0").is_some());
+    cx.simulate_keystrokes("ctrl-shift-2");
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("corner-marks-0").is_some());
+    assert!(cx.debug_bounds("git-?-0").is_some());
+    let mut index = repo.index().unwrap();
+    index.add_path(Path::new("note.txt")).unwrap();
+    index.write().unwrap();
+    let before = view.update(cx, |v, _| v.model.as_ref().unwrap().generation);
+    cx.simulate_keystrokes("f5");
+    wait_until_ticking(cx, &view, "fresh listing", |v| {
+        v.model
+            .as_ref()
+            .is_some_and(|m| m.complete && m.generation != before)
+    });
+    cx.executor().advance_clock(Duration::from_millis(300));
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("git-A-0").is_some());
+    assert!(cx.debug_bounds("git-?-0").is_none());
+}
 const DIR: &str = r"C:\deco";
 
 const HIDDEN: u32 = 0x2;

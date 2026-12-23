@@ -55,6 +55,7 @@ mod folder_view;
 mod frame;
 mod fresh;
 mod get_access;
+mod git_status;
 pub(crate) mod groups;
 mod held_up;
 mod icons;
@@ -1140,6 +1141,7 @@ pub(crate) struct Explorer {
     flyout: toolbar::FlyoutKeys,
     filter_input: Entity<TextInput>,
     tag_panel: Option<tags::Panel>,
+    git_status: git_status::Listing,
     #[cfg(windows)]
     sync_panel: Option<folder_sync::Panel>,
     /// What the search box holds: its tokens, then its text (without an uncommitted IME
@@ -1511,6 +1513,9 @@ impl Explorer {
             cx.observe_window_activation(window, |this, window, cx| {
                 if !window.is_window_active() {
                     this.close_quick_look(cx);
+                } else {
+                    this.git_status.invalidate();
+                    cx.notify();
                 }
             }),
             cx.observe_window_visibility(window, |this, visibility, _, cx| {
@@ -1587,6 +1592,7 @@ impl Explorer {
             flyout: toolbar::FlyoutKeys::new(cx.focus_handle()),
             filter_input,
             tag_panel: None,
+            git_status: git_status::Listing::default(),
             #[cfg(windows)]
             sync_panel: None,
             query: String::new(),

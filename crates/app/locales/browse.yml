@@ -5319,6 +5319,86 @@ info.cached_offline:
   it: Ultimo contenuto mostrato (server non raggiungibile)
   pl: Pokazano ostatnią zawartość (serwer jest nieosiągalny)
   uk: Показано останній вміст (сервер недоступний)
+git.added:
+  en: Added
+  zh-TW: 已新增
+  zh-CN: 已添加
+  de: Hinzugefügt
+  es: Añadido
+  pt-BR: Adicionado
+  ja: 追加済み
+  ru: Добавлено в индекс
+  fr: Ajouté
+  ko: 추가됨
+  th: เพิ่มแล้ว
+  vi: Đã thêm
+  it: Aggiunto
+  pl: Dodano
+  uk: Додано до індексу
+git.modified:
+  en: Modified
+  zh-TW: 已修改
+  zh-CN: 已修改
+  de: Geändert
+  es: Modificado
+  pt-BR: Modificado
+  ja: 変更済み
+  ru: Изменено
+  fr: Modifié
+  ko: 수정됨
+  th: แก้ไขแล้ว
+  vi: Đã sửa
+  it: Modificato
+  pl: Zmieniono
+  uk: Змінено
+git.untracked:
+  en: Untracked
+  zh-TW: 未追蹤
+  zh-CN: 未跟踪
+  de: Nicht erfasst
+  es: Sin seguimiento
+  pt-BR: Não rastreado
+  ja: 未追跡
+  ru: Не отслеживается
+  fr: Non suivi
+  ko: 추적 안 됨
+  th: ไม่ได้ติดตาม
+  vi: Chưa theo dõi
+  it: Non tracciato
+  pl: Nieśledzone
+  uk: Не відстежується
+git.deleted:
+  en: Deleted
+  zh-TW: 已刪除
+  zh-CN: 已删除
+  de: Gelöscht
+  es: Eliminado
+  pt-BR: Excluído
+  ja: 削除済み
+  ru: Удалено
+  fr: Supprimé
+  ko: 삭제됨
+  th: ลบแล้ว
+  vi: Đã xóa
+  it: Eliminato
+  pl: Usunięto
+  uk: Видалено
+git.conflict:
+  en: Merge conflict
+  zh-TW: 合併衝突
+  zh-CN: 合并冲突
+  de: Mergekonflikt
+  es: Conflicto de fusión
+  pt-BR: Conflito de mesclagem
+  ja: マージの競合
+  ru: Конфликт слияния
+  fr: Conflit de fusion
+  ko: 병합 충돌
+  th: ความขัดแย้งในการผสาน
+  vi: Xung đột hợp nhất
+  it: Conflitto di merge
+  pl: Konflikt scalania
+  uk: Конфлікт злиття
 sync.title:
   en: Sync
   zh-TW: 同步
