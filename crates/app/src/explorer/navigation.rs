@@ -156,6 +156,8 @@ impl Explorer {
     ) {
         if kind != NavKind::Refresh {
             self.tag_panel = None;
+            #[cfg(windows)]
+            self.dismiss_sync();
         }
         // Remote URLs and places in archives in one spelling (`Path::join` adds backslashes), so
         // history and the sidebar compare them right.

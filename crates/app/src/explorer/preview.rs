@@ -944,6 +944,10 @@ impl Explorer {
             return;
         }
         let lost_host = self.pane.preview_host.is_some() && info.preview_host.is_none();
+        #[cfg(windows)]
+        if self.pane.peer != info.peer || !info.comparing {
+            self.dismiss_sync();
+        }
         self.pane = info;
         if lost_host && !self.quick_look.open && !self.preview_shown() {
             self.preview.update(cx, PreviewPane::forget);

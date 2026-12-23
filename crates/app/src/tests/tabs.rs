@@ -8,6 +8,49 @@ use super::*;
 use crate::saved_workspaces::WorkspaceStore;
 use crate::workspace::{CompareFolders, OpenWorkspaces, SelectDifferences, ToggleSyncBrowsing};
 
+#[cfg(windows)]
+#[gpui::test]
+fn folder_sync_review_reverse_and_copy(cx: &mut TestAppContext) {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    std::fs::write(a.path().join("left.txt"), b"left").unwrap();
+    std::fs::write(b.path().join("right.txt"), b"right").unwrap();
+    let services = Services {
+        fs: Arc::new(arke_core::RealFs),
+        shell: Arc::new(FakeShell::default()),
+        remotes: crate::remote_shell::test_remotes(),
+    };
+    let (ws, cx) = setup_workspace_services(cx, services, a.path().to_owned());
+    let first = ws.update(cx, |ws, _| ws.active_view().clone());
+    wait_until(cx, &first, "load", loaded(a.path().to_str().unwrap()));
+    let (left, right) = split_to(&ws, cx, b.path().to_str().unwrap());
+    cx.dispatch_action(CompareFolders);
+    wait_until(cx, &left, "compare left", |v| v.compare.is_some());
+    wait_until(cx, &right, "compare right", |v| v.compare.is_some());
+    let source = ws.update(cx, |ws, cx| {
+        ws.active_view().read(cx).current_path().unwrap().to_owned()
+    });
+    let bounds = cx.debug_bounds("folder-sync");
+    click_drawn(cx, "folder-sync");
+    assert!(
+        cx.debug_bounds("sync-item-0").is_some(),
+        "button {bounds:?}, panel {:?}, error {:?}",
+        cx.debug_bounds("sync-cancel"),
+        cx.debug_bounds("sync-finished")
+    );
+    click_drawn(cx, "sync-item-0");
+    assert!(cx.debug_bounds("sync-copy").is_none());
+    click_drawn(cx, "sync-new");
+    assert!(cx.debug_bounds("sync-copy").is_some());
+    click_drawn(cx, "sync-reverse");
+    assert!(!a.path().join("right.txt").exists());
+    assert!(!b.path().join("left.txt").exists());
+    click_drawn(cx, "sync-copy");
+    assert!(cx.debug_bounds("sync-finished").is_some());
+    assert!(source.join("left.txt").exists() && source.join("right.txt").exists());
+    click_drawn(cx, "sync-cancel");
+}
+
 fn active(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> usize {
     ws.update(cx, |ws, _| ws.active)
 }

@@ -91,6 +91,7 @@ pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
 mod tags;
+mod folder_sync;
 mod sortopts;
 pub(crate) use sortopts::{GroupPick, SORT_COLUMNS, group_picks};
 mod status_chip;
@@ -1139,6 +1140,8 @@ pub(crate) struct Explorer {
     flyout: toolbar::FlyoutKeys,
     filter_input: Entity<TextInput>,
     tag_panel: Option<tags::Panel>,
+    #[cfg(windows)]
+    sync_panel: Option<folder_sync::Panel>,
     /// What the search box holds: its tokens, then its text (without an uncommitted IME
     /// composition).
     pub(crate) query: String,
@@ -1584,6 +1587,8 @@ impl Explorer {
             flyout: toolbar::FlyoutKeys::new(cx.focus_handle()),
             filter_input,
             tag_panel: None,
+            #[cfg(windows)]
+            sync_panel: None,
             query: String::new(),
             filter_terms: Vec::new(),
             filter: filters::ListFilter::default(),

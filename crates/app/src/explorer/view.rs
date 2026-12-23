@@ -343,6 +343,7 @@ impl Render for Explorer {
                     .children((self.pane.split && self.pane.active).then(active_tint))
                     .child(self.render_pane_bar(window, cx))
                     .children(self.render_tags(cx))
+                    .children(self.render_folder_sync(cx))
                     .child(
                         div()
                             .flex()

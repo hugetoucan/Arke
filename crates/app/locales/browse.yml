@@ -5319,6 +5319,70 @@ info.cached_offline:
   it: Ultimo contenuto mostrato (server non raggiungibile)
   pl: Pokazano ostatnią zawartość (serwer jest nieosiągalny)
   uk: Показано останній вміст (сервер недоступний)
+sync.title:
+  en: Sync
+  zh-TW: 同步
+  zh-CN: 同步
+  de: Abgleich
+  es: Sincronizar
+  pt-BR: Sincronizar
+  ja: 同期
+  ru: Синхронизация
+  fr: Synchroniser
+  ko: 동기화
+  th: ซิงค์
+  vi: Đồng bộ
+  it: Sincronizza
+  pl: Synchronizuj
+  uk: Синхронізація
+sync.overlap:
+  en: Choose two separate folders
+  zh-TW: 選擇兩個不重疊的資料夾
+  zh-CN: 选择两个不重叠的文件夹
+  de: Zwei getrennte Ordner auswählen
+  es: Elige dos carpetas independientes
+  pt-BR: Escolha duas pastas separadas
+  ja: 独立したフォルダーを2つ選択してください
+  ru: Выберите разные папки без вложения одной в другую
+  fr: Choisissez deux dossiers indépendants
+  ko: 별도 폴더 두 개를 선택하세요
+  th: เลือกสองโฟลเดอร์ที่แยกกัน
+  vi: Chọn hai thư mục riêng biệt
+  it: Scegli due cartelle separate
+  pl: Wybierz dwa niezależne foldery
+  uk: Виберіть дві окремі папки
+sync.changed:
+  en: Path unavailable or changed. Compare again
+  zh-TW: 路徑無法使用或已變更，請重新比較
+  zh-CN: 路径不可用或已更改，请重新比较
+  de: Pfad nicht verfügbar oder geändert. Erneut vergleichen
+  es: Ruta no disponible o modificada. Vuelve a comparar
+  pt-BR: Caminho indisponível ou alterado. Compare novamente
+  ja: パスが無効か変更されました。再度比較してください
+  ru: Путь недоступен или данные изменились. Повторите сравнение
+  fr: Chemin indisponible ou modifié. Relancez la comparaison
+  ko: 경로가 변경되었거나 사용할 수 없습니다. 다시 비교하세요
+  th: เส้นทางไม่พร้อมใช้งานหรือเปลี่ยนแปลง โปรดเปรียบเทียบอีกครั้ง
+  vi: Đường dẫn đã thay đổi hoặc không khả dụng. Hãy so sánh lại
+  it: Percorso non disponibile o modificato. Confronta di nuovo
+  pl: Ścieżka niedostępna lub zmieniona. Porównaj ponownie
+  uk: Шлях недоступний або дані змінилися. Повторіть порівняння
+sync.no_changes:
+  en: Nothing to copy in this direction
+  zh-TW: 此方向沒有需要複製的項目
+  zh-CN: 此方向没有要复制的项目
+  de: In dieser Richtung ist nichts zu kopieren
+  es: Nada que copiar en esta dirección
+  pt-BR: Nada para copiar nesta direção
+  ja: この方向にコピーする項目はありません
+  ru: В этом направлении копировать нечего
+  fr: Rien à copier dans ce sens
+  ko: 이 방향으로 복사할 항목이 없습니다
+  th: ไม่มีรายการให้คัดลอกในทิศทางนี้
+  vi: Không có gì để sao chép theo chiều này
+  it: Niente da copiare in questa direzione
+  pl: Nie ma nic do skopiowania w tym kierunku
+  uk: У цьому напрямку нічого копіювати
 compare.sync_tip:
   en: Synchronized browsing
   zh-TW: 同步瀏覽

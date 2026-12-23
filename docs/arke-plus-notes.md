@@ -13,3 +13,9 @@ Labels stay in the local profile and do not modify your files.
 Arke+ reads embedded 24-bit bitmap previews in supported 3ds Max files.
 The preview pane and Quick Look also request Archicad project thumbnails
 from Windows. Availability depends on the installed provider and project.
+
+On Windows, open two folders in split view and enable Compare folders.
+Choose Sync on the source side to review a recursive copy. New items
+start selected. Replacements require individual selection. Reversing the
+arrow rescans both folders. Cancel stops further copying and keeps completed
+copies. Items unique to the destination are left alone.
